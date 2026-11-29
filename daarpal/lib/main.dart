@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 const Color kCream = Color.fromARGB(255, 236, 231, 205);
 const Color kBurgundy = Color.fromARGB(255, 122, 50, 62);
 const Color kCoralRose = Color.fromARGB(255, 237, 107, 134);
-const Color kAmberGold = Color(0xFFFFB14B);
+const Color kAmberGold = Color.fromARGB(255, 255, 177, 75);
 const Color kObsidian = Color.fromARGB(255, 27, 2, 7);
 const Color kObsidianSurface = Color.fromARGB(115, 122, 50, 62);
 
