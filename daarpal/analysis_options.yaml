@@ -6,3 +6,6 @@ analyzer:
     - android/**
     - ios/**
     - windows/**
+    - macOS/**
+    - macos/**
+    

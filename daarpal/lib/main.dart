@@ -1,14 +1,15 @@
+import 'dart:math';
 import 'dart:ui';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 
-const Color kCream = Color.fromARGB(255, 236, 231, 205); 
-const Color kBurgundy = Color.fromARGB(255, 122, 50, 62); 
-const Color kCoralRose = Color.fromARGB(255, 237, 107, 134); 
-const Color kAmberGold = Color(0xFFFFB14B); 
-const Color kObsidian = Color.fromARGB(255, 27, 2, 7); 
-const Color kObsidianSurface = Color.fromARGB(115, 122, 50, 62); 
+const Color kCream = Color.fromARGB(255, 236, 231, 205);
+const Color kBurgundy = Color.fromARGB(255, 122, 50, 62);
+const Color kCoralRose = Color.fromARGB(255, 237, 107, 134);
+const Color kAmberGold = Color(0xFFFFB14B);
+const Color kObsidian = Color.fromARGB(255, 27, 2, 7);
+const Color kObsidianSurface = Color.fromARGB(115, 122, 50, 62);
 
 const double kControlRadius = 14.0;
 
@@ -78,11 +79,112 @@ const CupertinoDynamicColor kSegmentActiveTextColor =
   darkColor: kObsidian,
 );
 
+class PaymentMethodItem {
+  final String id;
+  final String type;
+  final String title;
+  final String detail;
+  final IconData icon;
+  final bool isDefault;
+
+  const PaymentMethodItem({
+    required this.id,
+    required this.type,
+    required this.title,
+    required this.detail,
+    required this.icon,
+    this.isDefault = false,
+  });
+
+  PaymentMethodItem copyWith({
+    bool? isDefault,
+  }) {
+    return PaymentMethodItem(
+      id: id,
+      type: type,
+      title: title,
+      detail: detail,
+      icon: icon,
+      isDefault: isDefault ?? this.isDefault,
+    );
+  }
+
+  String get summaryLabel => '$title • $detail';
+}
 
 class UserSession {
   static String? registeredFullName;
   static String? registeredUsername;
   static String? registeredPhone;
+  static String registrationNumber = 'BH-LL-2026-8419';
+
+  static List<PaymentMethodItem> savedPaymentMethods = [
+    const PaymentMethodItem(
+      id: 'PM-01',
+      type: 'BenefitPay',
+      title: 'BenefitPay',
+      detail: 'IBAN ****4821',
+      icon: CupertinoIcons.device_phone_portrait,
+      isDefault: true,
+    ),
+    const PaymentMethodItem(
+      id: 'PM-02',
+      type: 'Bank IBAN',
+      title: 'NBB Direct Deposit',
+      detail: '****9034',
+      icon: CupertinoIcons.building_2_fill,
+    ),
+    const PaymentMethodItem(
+      id: 'PM-03',
+      type: 'Apple Pay',
+      title: 'Apple Pay',
+      detail: 'Mastercard ****3109',
+      icon: CupertinoIcons.creditcard_fill,
+    ),
+  ];
+
+  static String get payoutMethod {
+    if (savedPaymentMethods.isEmpty) {
+      return 'No payout method set';
+    }
+    final primary = savedPaymentMethods.firstWhere(
+      (m) => m.isDefault,
+      orElse: () => savedPaymentMethods.first,
+    );
+    return primary.summaryLabel;
+  }
+
+  static set payoutMethod(String summary) {
+    final index = savedPaymentMethods.indexWhere(
+      (m) => m.summaryLabel == summary,
+    );
+    if (index != -1) {
+      setDefaultPaymentMethod(savedPaymentMethods[index].id);
+    }
+  }
+
+  static void setDefaultPaymentMethod(String id) {
+    savedPaymentMethods = savedPaymentMethods
+        .map((m) => m.copyWith(isDefault: m.id == id))
+        .toList();
+  }
+
+  static void addPaymentMethod(PaymentMethodItem item) {
+    if (item.isDefault) {
+      savedPaymentMethods = savedPaymentMethods
+          .map((m) => m.copyWith(isDefault: false))
+          .toList();
+    }
+    savedPaymentMethods = [...savedPaymentMethods, item];
+  }
+
+  static void removePaymentMethod(String id) {
+    final remaining = savedPaymentMethods.where((m) => m.id != id).toList();
+    if (remaining.isNotEmpty && !remaining.any((m) => m.isDefault)) {
+      remaining[0] = remaining[0].copyWith(isDefault: true);
+    }
+    savedPaymentMethods = remaining;
+  }
 }
 
 enum UserRole { landlord, tenant, merchant }
@@ -125,6 +227,19 @@ class TenantRentRecord {
     required this.status,
   });
 
+  TenantRentRecord copyWith({
+    double? rentBhd,
+  }) {
+    return TenantRentRecord(
+      tenantName: tenantName,
+      unitLabel: unitLabel,
+      rentBhd: rentBhd ?? this.rentBhd,
+      dueDate: dueDate,
+      dueDateLabel: dueDateLabel,
+      status: status,
+    );
+  }
+
   bool get isPaid =>
       status == RentPaymentStatus.paidOnTime ||
       status == RentPaymentStatus.paidLate;
@@ -135,6 +250,7 @@ enum OfferCategory { ac, plumbing, cleaning, electrical }
 class MaintenanceOffer {
   final String title;
   final String providerName;
+  final String providerPhone;
   final String subtitle;
   final String discountBadge;
   final double rating;
@@ -144,12 +260,129 @@ class MaintenanceOffer {
   const MaintenanceOffer({
     required this.title,
     required this.providerName,
+    required this.providerPhone,
     required this.subtitle,
     required this.discountBadge,
     required this.rating,
     required this.category,
     required this.icon,
   });
+}
+
+class ServiceProviderListing {
+  final String id;
+  final String serviceTitle;
+  final String providerName;
+  final bool isCompany;
+  final String specialtyBadge;
+  final String phone;
+  final String email;
+  final String area;
+  final double priceBhd;
+  final String priceUnit;
+  final double rating;
+  final int completedJobs;
+  final OfferCategory category;
+  final IconData icon;
+  final List<String> features;
+
+  const ServiceProviderListing({
+    required this.id,
+    required this.serviceTitle,
+    required this.providerName,
+    required this.isCompany,
+    required this.specialtyBadge,
+    required this.phone,
+    required this.email,
+    required this.area,
+    required this.priceBhd,
+    required this.priceUnit,
+    required this.rating,
+    required this.completedJobs,
+    required this.category,
+    required this.icon,
+    required this.features,
+  });
+}
+
+class OwnedUnit {
+  final String unitName;
+  final String location;
+  final String propertyType;
+  final double monthlyRentBhd;
+  final double totalRentCollectedBhd;
+  final int tenantCount;
+  final int maxCapacity;
+  final String? activeNeed;
+  final bool needsMaintenance;
+
+  const OwnedUnit({
+    required this.unitName,
+    required this.location,
+    required this.propertyType,
+    required this.monthlyRentBhd,
+    required this.totalRentCollectedBhd,
+    required this.tenantCount,
+    required this.maxCapacity,
+    this.activeNeed,
+    this.needsMaintenance = false,
+  });
+
+  OwnedUnit copyWith({
+    double? monthlyRentBhd,
+    double? totalRentCollectedBhd,
+    int? tenantCount,
+    int? maxCapacity,
+    String? activeNeed,
+    bool? needsMaintenance,
+  }) {
+    return OwnedUnit(
+      unitName: unitName,
+      location: location,
+      propertyType: propertyType,
+      monthlyRentBhd: monthlyRentBhd ?? this.monthlyRentBhd,
+      totalRentCollectedBhd:
+          totalRentCollectedBhd ?? this.totalRentCollectedBhd,
+      tenantCount: tenantCount ?? this.tenantCount,
+      maxCapacity: maxCapacity ?? this.maxCapacity,
+      activeNeed: activeNeed ?? this.activeNeed,
+      needsMaintenance: needsMaintenance ?? this.needsMaintenance,
+    );
+  }
+
+  bool get needsAttention => activeNeed != null;
+}
+
+enum TransactionPartyType { tenantToLandlord, landlordToService }
+
+enum TransactionStatus { completed, pending }
+
+class PortfolioTransaction {
+  final String id;
+  final String counterpartyName;
+  final String description;
+  final String unitLabel;
+  final double amountBhd;
+  final DateTime date;
+  final String dateLabel;
+  final String paymentMethod;
+  final TransactionPartyType partyType;
+  final TransactionStatus status;
+
+  const PortfolioTransaction({
+    required this.id,
+    required this.counterpartyName,
+    required this.description,
+    required this.unitLabel,
+    required this.amountBhd,
+    required this.date,
+    required this.dateLabel,
+    required this.paymentMethod,
+    required this.partyType,
+    required this.status,
+  });
+
+  bool get isIncoming => partyType == TransactionPartyType.tenantToLandlord;
 }
 
 final List<TenantRentRecord> kDummyTenants = [
@@ -207,6 +440,7 @@ const List<MaintenanceOffer> kDummyMaintenanceOffers = [
   MaintenanceOffer(
     title: 'AC Services',
     providerName: 'Gulf Breeze HVAC',
+    providerPhone: '+973 1742 8890',
     subtitle: 'Split & central duct tune-up',
     discountBadge: '25% OFF',
     rating: 4.9,
@@ -216,6 +450,7 @@ const List<MaintenanceOffer> kDummyMaintenanceOffers = [
   MaintenanceOffer(
     title: 'Plumbing',
     providerName: 'Bahrain Pipe & Flow',
+    providerPhone: '+973 3918 4412',
     subtitle: 'Leak repair & heater check',
     discountBadge: '15 BHD',
     rating: 4.7,
@@ -225,6 +460,7 @@ const List<MaintenanceOffer> kDummyMaintenanceOffers = [
   MaintenanceOffer(
     title: 'Cleaning',
     providerName: 'Pearl Shine Home Care',
+    providerPhone: '+973 1781 3025',
     subtitle: 'Move-in deep sanitization',
     discountBadge: '20% OFF',
     rating: 4.8,
@@ -234,6 +470,7 @@ const List<MaintenanceOffer> kDummyMaintenanceOffers = [
   MaintenanceOffer(
     title: 'AC Deep Wash',
     providerName: 'CoolAir Seef',
+    providerPhone: '+973 3604 7719',
     subtitle: 'Coil flush & filter replacement',
     discountBadge: '30% OFF',
     rating: 4.6,
@@ -243,6 +480,7 @@ const List<MaintenanceOffer> kDummyMaintenanceOffers = [
   MaintenanceOffer(
     title: 'Electrical',
     providerName: 'VoltSafe Bahrain',
+    providerPhone: '+973 1729 6540',
     subtitle: 'Breaker panel & socket safety',
     discountBadge: '10 BHD',
     rating: 4.9,
@@ -252,6 +490,7 @@ const List<MaintenanceOffer> kDummyMaintenanceOffers = [
   MaintenanceOffer(
     title: 'Steam Sofa & Rug',
     providerName: 'FreshNest Services',
+    providerPhone: '+973 3351 9082',
     subtitle: 'Odor & stain removal treatment',
     discountBadge: '15% OFF',
     rating: 4.5,
@@ -259,6 +498,521 @@ const List<MaintenanceOffer> kDummyMaintenanceOffers = [
     icon: CupertinoIcons.sparkles,
   ),
 ];
+
+const List<ServiceProviderListing> kDummyServiceProviders = [
+  ServiceProviderListing(
+    id: 'SRV-01',
+    serviceTitle: 'Complete HVAC & Split AC Care',
+    providerName: 'Gulf Breeze HVAC W.L.L.',
+    isCompany: true,
+    specialtyBadge: 'Company • Certified HVAC',
+    phone: '+973 1742 8890',
+    email: 'dispatch@gulfbreezebh.com',
+    area: 'Seef, Manama & Northern Gov.',
+    priceBhd: 22.000,
+    priceUnit: 'per unit visit',
+    rating: 4.9,
+    completedJobs: 318,
+    category: OfferCategory.ac,
+    icon: CupertinoIcons.snow,
+    features: [
+      'Full refrigerant pressure check & R410A/R32 gas top-up',
+      'High-pressure indoor coil & outdoor condenser chemical wash',
+      'Thermostat calibration & drain line blockage flush',
+      '30-day workmanship guarantee with digital report for landlord',
+    ],
+  ),
+  ServiceProviderListing(
+    id: 'SRV-02',
+    serviceTitle: 'Emergency Plumbing & Water Heaters',
+    providerName: 'Hassan Al-Qassab (Master Plumber)',
+    isCompany: false,
+    specialtyBadge: 'Individual • Licensed Technician',
+    phone: '+973 3918 4412',
+    email: 'hassan.plumbingbh@gmail.com',
+    area: 'Juffair, Adliya & Riffa',
+    priceBhd: 15.000,
+    priceUnit: 'per callout',
+    rating: 4.8,
+    completedJobs: 194,
+    category: OfferCategory.plumbing,
+    icon: CupertinoIcons.wrench_fill,
+    features: [
+      'Central & electric water heater thermostat and valve replacement',
+      'Pressurized pipe leak detection & mixer tap repair',
+      'Booster pump inspection & float-valve adjustment',
+      'Same-day response within 90 minutes across Bahrain',
+    ],
+  ),
+  ServiceProviderListing(
+    id: 'SRV-03',
+    serviceTitle: 'Turnover Deep Cleaning & Sanitization',
+    providerName: 'Pearl Shine Home Care Co.',
+    isCompany: true,
+    specialtyBadge: 'Company • Insured Crew',
+    phone: '+973 1781 3025',
+    email: 'bookings@pearlshinebh.com',
+    area: 'All Bahrain Governorates',
+    priceBhd: 35.000,
+    priceUnit: 'per apartment',
+    rating: 4.9,
+    completedJobs: 412,
+    category: OfferCategory.cleaning,
+    icon: CupertinoIcons.sparkles,
+    features: [
+      'Full kitchen degreasing, oven & hood sanitization',
+      'Bathroom descaling, grout steam cleaning & disinfection',
+      'Balcony glass washing & interior window tracks',
+      'Municipality-approved eco-safe hospital-grade disinfectants',
+    ],
+  ),
+  ServiceProviderListing(
+    id: 'SRV-04',
+    serviceTitle: 'Electrical Faults & DB Panel Safety',
+    providerName: 'VoltSafe Bahrain Engineering',
+    isCompany: true,
+    specialtyBadge: 'Company • EWA Grade-A',
+    phone: '+973 1729 6540',
+    email: 'support@voltsafebh.com',
+    area: 'Amwaj, Muharraq & Manama',
+    priceBhd: 18.000,
+    priceUnit: 'per inspection',
+    rating: 4.9,
+    completedJobs: 276,
+    category: OfferCategory.electrical,
+    icon: CupertinoIcons.bolt_fill,
+    features: [
+      'Main distribution board (DB) thermal load & breaker testing',
+      'RCD earth-leakage protection verification for tenant safety',
+      'Faulty socket, isolator switch & LED driver replacement',
+      'Signed EWA compliance checklist for landlord records',
+    ],
+  ),
+  ServiceProviderListing(
+    id: 'SRV-05',
+    serviceTitle: 'Upholstery & Mattress Steam Refresh',
+    providerName: 'Salman Radhi Home Specialist',
+    isCompany: false,
+    specialtyBadge: 'Individual • Furnished Units',
+    phone: '+973 3351 9082',
+    email: 'salman.freshnest@gmail.com',
+    area: 'Saar, Budaiya & Hamad Town',
+    priceBhd: 20.000,
+    priceUnit: 'per package',
+    rating: 4.6,
+    completedJobs: 129,
+    category: OfferCategory.cleaning,
+    icon: CupertinoIcons.sparkles,
+    features: [
+      'Hot-water extraction for 7-seater sofa sets & carpets',
+      'UV-C dust-mite & allergen steam treatment for mattresses',
+      'Fast-dry low-moisture extraction ready within 3 hours',
+      'Ideal for furnished apartment tenant handovers',
+    ],
+  ),
+];
+
+final List<OwnedUnit> kDummyOwnedUnits = [
+  const OwnedUnit(
+    unitName: 'Apt 402',
+    location: 'Seef Tower',
+    propertyType: '2 BR Apartment',
+    monthlyRentBhd: 380.0,
+    totalRentCollectedBhd: 4180.0,
+    tenantCount: 2,
+    maxCapacity: 2,
+    activeNeed: 'AC cooling issue & Nov rent overdue',
+    needsMaintenance: true,
+  ),
+  const OwnedUnit(
+    unitName: 'Apt 108',
+    location: 'Juffair Heights',
+    propertyType: '1 BR Apartment',
+    monthlyRentBhd: 320.0,
+    totalRentCollectedBhd: 3840.0,
+    tenantCount: 1,
+    maxCapacity: 2,
+  ),
+  const OwnedUnit(
+    unitName: 'Villa 12',
+    location: 'Amwaj Lagoon',
+    propertyType: '4 BR Villa',
+    monthlyRentBhd: 650.0,
+    totalRentCollectedBhd: 7800.0,
+    tenantCount: 4,
+    maxCapacity: 5,
+    activeNeed: 'Water heater inspection requested',
+    needsMaintenance: true,
+  ),
+  const OwnedUnit(
+    unitName: 'Townhouse 4',
+    location: 'Riffa Views',
+    propertyType: '3 BR Townhouse',
+    monthlyRentBhd: 520.0,
+    totalRentCollectedBhd: 6240.0,
+    tenantCount: 3,
+    maxCapacity: 4,
+  ),
+  const OwnedUnit(
+    unitName: 'Apt 205',
+    location: 'Adliya Court',
+    propertyType: 'Studio',
+    monthlyRentBhd: 290.0,
+    totalRentCollectedBhd: 3190.0,
+    tenantCount: 1,
+    maxCapacity: 1,
+    activeNeed: 'Nov rent due Nov 30',
+    needsMaintenance: false,
+  ),
+  const OwnedUnit(
+    unitName: 'Apt 301',
+    location: 'Saar Gate',
+    propertyType: '2 BR Apartment',
+    monthlyRentBhd: 340.0,
+    totalRentCollectedBhd: 4080.0,
+    tenantCount: 2,
+    maxCapacity: 3,
+  ),
+];
+
+final List<PortfolioTransaction> kDummyTransactions = [
+  PortfolioTransaction(
+    id: 'TXN-8941',
+    counterpartyName: 'Gulf Breeze HVAC',
+    description: 'Split AC Compressor & Gas Top-up',
+    unitLabel: 'Seef Tower • Apt 402',
+    amountBhd: 45.0,
+    date: DateTime(2026, 11, 24),
+    dateLabel: 'Nov 24, 2026',
+    paymentMethod: 'BenefitPay',
+    partyType: TransactionPartyType.landlordToService,
+    status: TransactionStatus.completed,
+  ),
+  PortfolioTransaction(
+    id: 'TXN-8938',
+    counterpartyName: 'Mariam Salman',
+    description: 'November Monthly Rent',
+    unitLabel: 'Riffa Views • Townhouse 4',
+    amountBhd: 520.0,
+    date: DateTime(2026, 11, 20),
+    dateLabel: 'Nov 20, 2026',
+    paymentMethod: 'BenefitPay Transfer',
+    partyType: TransactionPartyType.tenantToLandlord,
+    status: TransactionStatus.completed,
+  ),
+  PortfolioTransaction(
+    id: 'TXN-8930',
+    counterpartyName: 'Bahrain Pipe & Flow',
+    description: 'Water Heater Valve Replacement',
+    unitLabel: 'Amwaj Lagoon • Villa 12',
+    amountBhd: 32.5,
+    date: DateTime(2026, 11, 18),
+    dateLabel: 'Nov 18, 2026',
+    paymentMethod: 'Apple Pay',
+    partyType: TransactionPartyType.landlordToService,
+    status: TransactionStatus.pending,
+  ),
+  PortfolioTransaction(
+    id: 'TXN-8924',
+    counterpartyName: 'Yusuf Al-Doseri',
+    description: 'November Monthly Rent',
+    unitLabel: 'Amwaj Lagoon • Villa 12',
+    amountBhd: 650.0,
+    date: DateTime(2026, 11, 15),
+    dateLabel: 'Nov 15, 2026',
+    paymentMethod: 'IBAN Direct Debit',
+    partyType: TransactionPartyType.tenantToLandlord,
+    status: TransactionStatus.completed,
+  ),
+  PortfolioTransaction(
+    id: 'TXN-8915',
+    counterpartyName: 'Pearl Shine Home Care',
+    description: 'Deep Sanitization Service',
+    unitLabel: 'Saar Gate • Apt 301',
+    amountBhd: 28.0,
+    date: DateTime(2026, 11, 11),
+    dateLabel: 'Nov 11, 2026',
+    paymentMethod: 'Apple Pay',
+    partyType: TransactionPartyType.landlordToService,
+    status: TransactionStatus.completed,
+  ),
+  PortfolioTransaction(
+    id: 'TXN-8909',
+    counterpartyName: 'Noora Al-Khalifa',
+    description: 'November Monthly Rent (Late)',
+    unitLabel: 'Juffair Heights • Apt 108',
+    amountBhd: 320.0,
+    date: DateTime(2026, 11, 8),
+    dateLabel: 'Nov 8, 2026',
+    paymentMethod: 'BenefitPay Transfer',
+    partyType: TransactionPartyType.tenantToLandlord,
+    status: TransactionStatus.completed,
+  ),
+  PortfolioTransaction(
+    id: 'TXN-8897',
+    counterpartyName: 'VoltSafe Bahrain',
+    description: 'Main Breaker Panel Inspection',
+    unitLabel: 'Juffair Heights • Apt 108',
+    amountBhd: 18.0,
+    date: DateTime(2026, 11, 3),
+    dateLabel: 'Nov 3, 2026',
+    paymentMethod: 'BenefitPay',
+    partyType: TransactionPartyType.landlordToService,
+    status: TransactionStatus.completed,
+  ),
+];
+
+void _showPingTenantDialog(BuildContext context, TenantRentRecord tenant) {
+  HapticFeedback.mediumImpact();
+  showCupertinoDialog<void>(
+    context: context,
+    builder: (BuildContext dialogContext) {
+      return CupertinoAlertDialog(
+        title: const Text('Rent Reminder Pinged'),
+        content: Padding(
+          padding: const EdgeInsets.only(top: 8.0),
+          child: Text(
+            'Sent an overdue rent reminder notification to ${tenant.tenantName} '
+            'for ${tenant.unitLabel} (${tenant.rentBhd.toStringAsFixed(3)} BHD, ${tenant.dueDateLabel}).',
+          ),
+        ),
+        actions: [
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Done'),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+String _generateOfferClaimCode(MaintenanceOffer offer) {
+  final prefix = switch (offer.category) {
+    OfferCategory.ac => 'HVAC',
+    OfferCategory.plumbing => 'PIPE',
+    OfferCategory.cleaning => 'CLN',
+    OfferCategory.electrical => 'VOLT',
+  };
+  final digits = 1000 + Random().nextInt(9000);
+  return 'DP-$prefix-$digits';
+}
+
+void _showClaimedOfferOverlay(BuildContext context, MaintenanceOffer offer) {
+  final claimCode = _generateOfferClaimCode(offer);
+  bool copied = false;
+
+  HapticFeedback.heavyImpact();
+  showCupertinoModalPopup<void>(
+    context: context,
+    builder: (BuildContext overlayContext) {
+      return StatefulBuilder(
+        builder: (context, setOverlayState) {
+          final isDark =
+              CupertinoTheme.brightnessOf(context) == Brightness.dark;
+          final bgColor = kAppBackgroundColor.resolveFrom(context);
+          final headingColor = kHeadingColor.resolveFrom(context);
+          final bodyColor = kBodyTextColor.resolveFrom(context);
+          final secondaryText = kSecondaryTextColor.resolveFrom(context);
+          final warmAccentColor = kWarmAccentColor.resolveFrom(context);
+          final borderColor = kBorderColor.resolveFrom(context);
+          final cardSurfaceColor =
+              isDark ? kObsidianSurface : CupertinoColors.white;
+
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22.0),
+              child: Container(
+                padding: const EdgeInsets.all(22.0),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(24.0),
+                  border: Border.all(
+                    color: warmAccentColor.withValues(alpha: 0.75),
+                    width: 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: kObsidian.withValues(alpha: 0.45),
+                      blurRadius: 30.0,
+                      offset: const Offset(0, 14),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 54.0,
+                      height: 54.0,
+                      decoration: BoxDecoration(
+                        color: warmAccentColor.withValues(alpha: 0.2),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: warmAccentColor, width: 1.2),
+                      ),
+                      child: Icon(
+                        CupertinoIcons.ticket_fill,
+                        size: 26.0,
+                        color: warmAccentColor,
+                      ),
+                    ),
+                    const SizedBox(height: 12.0),
+                    Text(
+                      'Offer Claimed!',
+                      style: TextStyle(
+                        fontSize: 21.0,
+                        fontWeight: FontWeight.w800,
+                        color: headingColor,
+                      ),
+                    ),
+                    const SizedBox(height: 4.0),
+                    Text(
+                      '${offer.title} (${offer.discountBadge}) • ${offer.providerName}',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13.0,
+                        fontWeight: FontWeight.w600,
+                        color: secondaryText,
+                      ),
+                    ),
+                    const SizedBox(height: 16.0),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16.0,
+                        vertical: 14.0,
+                      ),
+                      decoration: BoxDecoration(
+                        color: cardSurfaceColor,
+                        borderRadius: BorderRadius.circular(16.0),
+                        border: Border.all(
+                          color: warmAccentColor,
+                          width: 1.3,
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            'YOUR VERIFICATION CODE',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.1,
+                              color: secondaryText,
+                            ),
+                          ),
+                          const SizedBox(height: 6.0),
+                          Text(
+                            claimCode,
+                            style: TextStyle(
+                              fontSize: 26.0,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 2.0,
+                              color: headingColor,
+                            ),
+                          ),
+                          const SizedBox(height: 10.0),
+                          CupertinoButton(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14.0,
+                              vertical: 6.0,
+                            ),
+                            minimumSize: Size.zero,
+                            color: kAmberGold,
+                            borderRadius: BorderRadius.circular(9.0),
+                            onPressed: () {
+                              Clipboard.setData(
+                                ClipboardData(text: claimCode),
+                              );
+                              HapticFeedback.selectionClick();
+                              setOverlayState(() => copied = true);
+                            },
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  copied
+                                      ? CupertinoIcons.checkmark_alt
+                                      : CupertinoIcons.doc_on_doc_fill,
+                                  size: 13.0,
+                                  color: kObsidian,
+                                ),
+                                const SizedBox(width: 5.0),
+                                Text(
+                                  copied ? 'Copied to Clipboard' : 'Copy Code',
+                                  style: const TextStyle(
+                                    fontSize: 12.0,
+                                    fontWeight: FontWeight.w700,
+                                    color: kObsidian,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14.0),
+                    Container(
+                      padding: const EdgeInsets.all(12.0),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? const Color(0x14ECE7CD)
+                            : const Color(0x0D02111B),
+                        borderRadius: BorderRadius.circular(12.0),
+                        border: Border.all(color: borderColor, width: 0.8),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            CupertinoIcons.phone_arrow_down_left,
+                            size: 17.0,
+                            color: warmAccentColor,
+                          ),
+                          const SizedBox(width: 9.0),
+                          Expanded(
+                            child: Text(
+                              '${offer.providerName} (${offer.providerPhone}) will call you shortly to confirm your unit visit. Relay this code to the agent on the call to apply your ${offer.discountBadge} discount.',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                height: 1.35,
+                                color: bodyColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18.0),
+                    SizedBox(
+                      width: double.infinity,
+                      child: CupertinoButton(
+                        color: kPrimaryButtonColor.resolveFrom(context),
+                        borderRadius: BorderRadius.circular(kControlRadius),
+                        onPressed: () => Navigator.pop(overlayContext),
+                        child: Text(
+                          'Got It',
+                          style: TextStyle(
+                            fontSize: 16.0,
+                            fontWeight: FontWeight.w700,
+                            color:
+                                kPrimaryButtonTextColor.resolveFrom(context),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
+}
 
 void _showOfferDetailsDialog(BuildContext context, MaintenanceOffer offer) {
   showCupertinoDialog<void>(
@@ -270,6 +1024,7 @@ void _showOfferDetailsDialog(BuildContext context, MaintenanceOffer offer) {
           padding: const EdgeInsets.only(top: 8.0),
           child: Text(
             '${offer.providerName} • ★ ${offer.rating.toStringAsFixed(1)}\n'
+            'Contact: ${offer.providerPhone}\n'
             '${offer.subtitle} for your DaarPal registered units in Bahrain.',
           ),
         ),
@@ -280,7 +1035,10 @@ void _showOfferDetailsDialog(BuildContext context, MaintenanceOffer offer) {
           ),
           CupertinoDialogAction(
             isDefaultAction: true,
-            onPressed: () => Navigator.pop(dialogContext),
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              _showClaimedOfferOverlay(context, offer);
+            },
             child: const Text('Claim Offer'),
           ),
         ],
@@ -503,13 +1261,12 @@ class _RoundedTextField extends StatelessWidget {
     required this.icon,
     required this.placeholder,
     this.obscureText = false,
-    this.keyboardType,
     this.textCapitalization = TextCapitalization.none,
     this.textInputAction,
     this.autocorrect = true,
     this.suffix,
     this.onSubmitted,
-  });
+  }) : keyboardType = null;
 
   @override
   Widget build(BuildContext context) {
@@ -533,7 +1290,7 @@ class _RoundedTextField extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 12.0),
             ),
           ),
-          if (suffix != null) suffix!,
+          ?suffix,
         ],
       ),
     );
@@ -1189,30 +1946,34 @@ class LandlordDashboardPage extends StatefulWidget {
 
 class _LandlordDashboardPageState extends State<LandlordDashboardPage> {
   int _currentIndex = 0;
+  String? _landlordName;
+
+  String get _resolvedLandlordName => _landlordName ?? widget.landlordName;
 
   @override
   Widget build(BuildContext context) {
     final bgColor = kAppBackgroundColor.resolveFrom(context);
     final List<Widget> pages = [
       LandlordHomeTab(
-        landlordName: widget.landlordName,
-        onOpenOffersTab: () => setState(() => _currentIndex = 1),
+        landlordName: _resolvedLandlordName,
+        onOpenOffersTab: () => setState(() => _currentIndex = 3),
       ),
+      LandlordUnitsTab(
+        onOpenOffersTab: () => setState(() => _currentIndex = 3),
+        onPortfolioUpdated: () => setState(() {}),
+      ),
+      const LandlordPaymentsTab(),
       const MaintenanceOffersTab(),
-      const _PlaceholderLandlordTab(
-        title: 'Units',
-        subtitle: 'Manage your properties & occupancy',
-        icon: CupertinoIcons.building_2_fill,
+      LandlordServicesTab(
+        onServiceBooked: () => setState(() {}),
       ),
-      const _PlaceholderLandlordTab(
-        title: 'Payments',
-        subtitle: 'Track monthly rent & BHD payouts',
-        icon: CupertinoIcons.creditcard_fill,
-      ),
-      _PlaceholderLandlordTab(
-        title: 'Profile',
-        subtitle: 'Signed in as ${widget.landlordName}',
-        icon: CupertinoIcons.person_fill,
+      LandlordProfileTab(
+        landlordName: _resolvedLandlordName,
+        onNameUpdated: (String updatedName) {
+          setState(() => _landlordName = updatedName);
+        },
+        onOpenUnitsTab: () => setState(() => _currentIndex = 1),
+        onOpenPaymentsTab: () => setState(() => _currentIndex = 2),
       ),
     ];
 
@@ -1226,8 +1987,8 @@ class _LandlordDashboardPageState extends State<LandlordDashboardPage> {
             children: pages,
           ),
           Positioned(
-            left: 14.0,
-            right: 14.0,
+            left: 10.0,
+            right: 10.0,
             bottom: 0.0,
             child: SafeArea(
               top: false,
@@ -1266,11 +2027,6 @@ class _IosGlassTabBar extends StatelessWidget {
       activeIcon: CupertinoIcons.house_fill,
     ),
     (
-      label: 'Offers',
-      icon: CupertinoIcons.wrench,
-      activeIcon: CupertinoIcons.wrench_fill,
-    ),
-    (
       label: 'Units',
       icon: CupertinoIcons.building_2_fill,
       activeIcon: CupertinoIcons.building_2_fill,
@@ -1279,6 +2035,16 @@ class _IosGlassTabBar extends StatelessWidget {
       label: 'Payments',
       icon: CupertinoIcons.creditcard,
       activeIcon: CupertinoIcons.creditcard_fill,
+    ),
+    (
+      label: 'Offers',
+      icon: CupertinoIcons.tag,
+      activeIcon: CupertinoIcons.tag_fill,
+    ),
+    (
+      label: 'Services',
+      icon: CupertinoIcons.wrench,
+      activeIcon: CupertinoIcons.wrench_fill,
     ),
     (
       label: 'Profile',
@@ -1319,7 +2085,7 @@ class _IosGlassTabBar extends StatelessWidget {
           filter: ImageFilter.blur(sigmaX: 24.0, sigmaY: 24.0),
           child: Container(
             height: 68.0,
-            padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 6.0),
+            padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 6.0),
             decoration: BoxDecoration(
               color: glassTint,
               borderRadius: BorderRadius.circular(28.0),
@@ -1350,7 +2116,7 @@ class _IosGlassTabBar extends StatelessWidget {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 220),
                       curve: Curves.easeOutCubic,
-                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                      margin: const EdgeInsets.symmetric(horizontal: 1.0),
                       padding: const EdgeInsets.symmetric(vertical: 4.0),
                       decoration: BoxDecoration(
                         color: isSelected
@@ -1358,7 +2124,7 @@ class _IosGlassTabBar extends StatelessWidget {
                                 alpha: isDark ? 0.24 : 0.22,
                               )
                             : const Color(0x00000000),
-                        borderRadius: BorderRadius.circular(22.0),
+                        borderRadius: BorderRadius.circular(20.0),
                         border: isSelected
                             ? Border.all(
                                 color: activeAccentColor.withValues(alpha: 0.55),
@@ -1372,7 +2138,7 @@ class _IosGlassTabBar extends StatelessWidget {
                         children: [
                           Icon(
                             isSelected ? item.activeIcon : item.icon,
-                            size: 19.0,
+                            size: 18.0,
                             color: isSelected ? activeAccentColor : inactiveColor,
                           ),
                           const SizedBox(height: 2.0),
@@ -1381,7 +2147,7 @@ class _IosGlassTabBar extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 10.5,
+                              fontSize: 9.5,
                               height: 1.1,
                               fontWeight: isSelected
                                   ? FontWeight.w700
@@ -1704,9 +2470,7 @@ class _LandlordHomeTabState extends State<LandlordHomeTab> {
                   'Here is how your properties are performing this month.',
                   style: TextStyle(fontSize: 14.0, color: secondaryText),
                 ),
-
                 const SizedBox(height: 18.0),
-
                 Container(
                   padding: const EdgeInsets.all(18.0),
                   decoration: BoxDecoration(
@@ -1848,9 +2612,7 @@ class _LandlordHomeTabState extends State<LandlordHomeTab> {
                     ],
                   ),
                 ),
-
                 const SizedBox(height: 22.0),
-
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -1954,7 +2716,7 @@ class _LandlordHomeTabState extends State<LandlordHomeTab> {
                             child: ListView.separated(
                               padding: const EdgeInsets.symmetric(vertical: 6.0),
                               itemCount: visibleTenants.length,
-                              separatorBuilder: (_, __) => Container(
+                              separatorBuilder: (_, _) => Container(
                                 height: 0.5,
                                 margin: const EdgeInsets.symmetric(
                                   horizontal: 14.0,
@@ -1967,9 +2729,7 @@ class _LandlordHomeTabState extends State<LandlordHomeTab> {
                           ),
                         ),
                 ),
-
                 const SizedBox(height: 22.0),
-
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -2007,7 +2767,8 @@ class _LandlordHomeTabState extends State<LandlordHomeTab> {
                         ),
                         child: _MaintenanceOfferCard(
                           offer: offer,
-                          onPressed: () => _showOfferDetailsDialog(context, offer),
+                          onPressed: () =>
+                              _showOfferDetailsDialog(context, offer),
                         ),
                       ),
                     );
@@ -2016,6 +2777,1890 @@ class _LandlordHomeTabState extends State<LandlordHomeTab> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+enum UnitFilterOption { all, needsAttention, allClear }
+
+class LandlordUnitsTab extends StatefulWidget {
+  final VoidCallback onOpenOffersTab;
+  final VoidCallback? onPortfolioUpdated;
+
+  const LandlordUnitsTab({
+    super.key,
+    required this.onOpenOffersTab,
+    this.onPortfolioUpdated,
+  });
+
+  @override
+  State<LandlordUnitsTab> createState() => _LandlordUnitsTabState();
+}
+
+class _LandlordUnitsTabState extends State<LandlordUnitsTab> {
+  UnitFilterOption _selectedFilter = UnitFilterOption.all;
+
+  List<OwnedUnit> get _filteredUnits {
+    return kDummyOwnedUnits.where((unit) {
+      switch (_selectedFilter) {
+        case UnitFilterOption.all:
+          return true;
+        case UnitFilterOption.needsAttention:
+          return unit.needsAttention;
+        case UnitFilterOption.allClear:
+          return !unit.needsAttention;
+      }
+    }).toList();
+  }
+
+  String get _activeFilterLabel {
+    switch (_selectedFilter) {
+      case UnitFilterOption.all:
+        return 'All';
+      case UnitFilterOption.needsAttention:
+        return 'Needs Attention';
+      case UnitFilterOption.allClear:
+        return 'All Clear';
+    }
+  }
+
+  TenantRentRecord? _findOverdueTenantForUnit(OwnedUnit unit) {
+    final label = '${unit.location} • ${unit.unitName}';
+    for (final tenant in kDummyTenants) {
+      if (tenant.unitLabel == label &&
+          tenant.status == RentPaymentStatus.overdue) {
+        return tenant;
+      }
+    }
+    return null;
+  }
+
+  void _showFilterSheet() {
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (BuildContext sheetContext) {
+        return CupertinoActionSheet(
+          title: const Text('Filter Units'),
+          message: Text('Current filter: $_activeFilterLabel'),
+          actions: [
+            CupertinoActionSheetAction(
+              onPressed: () {
+                setState(() => _selectedFilter = UnitFilterOption.all);
+                Navigator.pop(sheetContext);
+              },
+              child: const Text('All Units'),
+            ),
+            CupertinoActionSheetAction(
+              onPressed: () {
+                setState(
+                  () => _selectedFilter = UnitFilterOption.needsAttention,
+                );
+                Navigator.pop(sheetContext);
+              },
+              child: const Text('Needs Maintenance / Action'),
+            ),
+            CupertinoActionSheetAction(
+              onPressed: () {
+                setState(() => _selectedFilter = UnitFilterOption.allClear);
+                Navigator.pop(sheetContext);
+              },
+              child: const Text('All Clear'),
+            ),
+          ],
+          cancelButton: CupertinoActionSheetAction(
+            onPressed: () => Navigator.pop(sheetContext),
+            child: const Text('Cancel'),
+          ),
+        );
+      },
+    );
+  }
+
+  void _updateUnitMonthlyRent(OwnedUnit targetUnit, double newRentBhd) {
+    final unitIndex = kDummyOwnedUnits.indexWhere(
+      (u) =>
+          u.unitName == targetUnit.unitName &&
+          u.location == targetUnit.location,
+    );
+    if (unitIndex != -1) {
+      kDummyOwnedUnits[unitIndex] =
+          kDummyOwnedUnits[unitIndex].copyWith(monthlyRentBhd: newRentBhd);
+    }
+
+    final expectedLabel = '${targetUnit.location} • ${targetUnit.unitName}';
+    final tenantIndex = kDummyTenants.indexWhere(
+      (t) => t.unitLabel == expectedLabel,
+    );
+    if (tenantIndex != -1) {
+      kDummyTenants[tenantIndex] =
+          kDummyTenants[tenantIndex].copyWith(rentBhd: newRentBhd);
+    }
+
+    setState(() {});
+    widget.onPortfolioUpdated?.call();
+  }
+
+  void _showAdjustRentDialog(OwnedUnit unit) {
+    final rentController = TextEditingController(
+      text: unit.monthlyRentBhd.toStringAsFixed(3),
+    );
+    String? validationError;
+
+    showCupertinoDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return CupertinoAlertDialog(
+              title: Text(
+                'Adjust Monthly Rent\n${unit.location} • ${unit.unitName}',
+              ),
+              content: Padding(
+                padding: const EdgeInsets.only(top: 12.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Current rate: ${unit.monthlyRentBhd.toStringAsFixed(3)} BHD / mo',
+                      style: const TextStyle(fontSize: 13.0),
+                    ),
+                    const SizedBox(height: 10.0),
+                    CupertinoTextField(
+                      controller: rentController,
+                      placeholder: 'New monthly rent (BHD)',
+                      suffix: const Padding(
+                        padding: EdgeInsets.only(right: 10.0),
+                        child: Text(
+                          'BHD',
+                          style: TextStyle(
+                            fontSize: 13.0,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r'^\d*\.?\d{0,3}'),
+                        ),
+                      ],
+                      autofocus: true,
+                    ),
+                    if (validationError != null) ...[
+                      const SizedBox(height: 6.0),
+                      Text(
+                        validationError!,
+                        style: const TextStyle(
+                          color: CupertinoColors.systemRed,
+                          fontSize: 12.0,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                CupertinoDialogAction(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                CupertinoDialogAction(
+                  isDefaultAction: true,
+                  onPressed: () {
+                    final parsed = double.tryParse(rentController.text.trim());
+                    if (parsed == null || parsed <= 0) {
+                      setDialogState(() {
+                        validationError = 'Enter a valid amount above 0 BHD.';
+                      });
+                      return;
+                    }
+                    _updateUnitMonthlyRent(unit, parsed);
+                    Navigator.pop(dialogContext);
+                  },
+                  child: const Text('Save Rate'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showUnitDetailsDialog(OwnedUnit unit) {
+    final overdueTenant = _findOverdueTenantForUnit(unit);
+
+    showCupertinoDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return CupertinoAlertDialog(
+          title: Text('${unit.location} • ${unit.unitName}'),
+          content: Padding(
+            padding: const EdgeInsets.only(top: 8.0),
+            child: Text(
+              'Type: ${unit.propertyType}\n'
+              'Tenants: ${unit.tenantCount} of ${unit.maxCapacity}\n'
+              'Monthly Rate: ${unit.monthlyRentBhd.toStringAsFixed(3)} BHD\n'
+              'Total Rent Taken: ${unit.totalRentCollectedBhd.toStringAsFixed(3)} BHD\n'
+              'Status: ${unit.activeNeed ?? "No pending needs"}',
+            ),
+          ),
+          actions: [
+            if (overdueTenant != null)
+              CupertinoDialogAction(
+                isDestructiveAction: true,
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                  _showPingTenantDialog(context, overdueTenant);
+                },
+                child: Text('Ping ${overdueTenant.tenantName}'),
+              ),
+            CupertinoDialogAction(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                _showAdjustRentDialog(unit);
+              },
+              child: const Text('Adjust Rent'),
+            ),
+            if (unit.needsMaintenance)
+              CupertinoDialogAction(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                  widget.onOpenOffersTab();
+                },
+                child: const Text('View Repair Offers'),
+              ),
+            CupertinoDialogAction(
+              isDefaultAction: true,
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Done'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
+    final headingColor = kHeadingColor.resolveFrom(context);
+    final secondaryText = kSecondaryTextColor.resolveFrom(context);
+    final warmAccentColor = kWarmAccentColor.resolveFrom(context);
+    final borderColor = kBorderColor.resolveFrom(context);
+    final cardSurfaceColor = isDark ? kObsidianSurface : CupertinoColors.white;
+
+    final int totalUnits = kDummyOwnedUnits.length;
+    final int totalTenants = kDummyOwnedUnits.fold(
+      0,
+      (sum, unit) => sum + unit.tenantCount,
+    );
+    final int attentionCount =
+        kDummyOwnedUnits.where((u) => u.needsAttention).length;
+    final double cumulativeRentTaken = kDummyOwnedUnits.fold(
+      0.0,
+      (sum, unit) => sum + unit.totalRentCollectedBhd,
+    );
+
+    final visibleUnits = _filteredUnits;
+
+    return CupertinoPageScaffold(
+      backgroundColor: kAppBackgroundColor,
+      navigationBar: CupertinoNavigationBar(
+        backgroundColor: kAppBackgroundColor,
+        border: Border(
+          bottom: BorderSide(color: borderColor, width: 0.5),
+        ),
+        middle: Text(
+          'Owned Units',
+          style: TextStyle(color: headingColor, fontWeight: FontWeight.w700),
+        ),
+      ),
+      child: SizedBox.expand(
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20.0, 18.0, 20.0, 110.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16.0),
+                  decoration: BoxDecoration(
+                    color: cardSurfaceColor,
+                    borderRadius: BorderRadius.circular(18.0),
+                    border: Border.all(color: borderColor, width: 1.0),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Cumulative Rent Taken',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: secondaryText,
+                        ),
+                      ),
+                      const SizedBox(height: 4.0),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            cumulativeRentTaken.toStringAsFixed(3),
+                            style: TextStyle(
+                              fontSize: 28.0,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                              color: headingColor,
+                            ),
+                          ),
+                          const SizedBox(width: 6.0),
+                          Text(
+                            'BHD',
+                            style: TextStyle(
+                              fontSize: 14.0,
+                              fontWeight: FontWeight.w700,
+                              color: warmAccentColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14.0),
+                      Row(
+                        children: [
+                          _SummaryPill(
+                            icon: CupertinoIcons.building_2_fill,
+                            label: '$totalUnits Units',
+                          ),
+                          const SizedBox(width: 8.0),
+                          _SummaryPill(
+                            icon: CupertinoIcons.person_2_fill,
+                            label: '$totalTenants Tenants',
+                          ),
+                          const SizedBox(width: 8.0),
+                          _SummaryPill(
+                            icon: CupertinoIcons.exclamationmark_triangle_fill,
+                            label: '$attentionCount Need Action',
+                            highlight: attentionCount > 0,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 22.0),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Your Properties (${visibleUnits.length})',
+                      style: TextStyle(
+                        fontSize: 17.0,
+                        fontWeight: FontWeight.w700,
+                        color: headingColor,
+                      ),
+                    ),
+                    CupertinoButton(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10.0,
+                        vertical: 6.0,
+                      ),
+                      minimumSize: Size.zero,
+                      color: cardSurfaceColor,
+                      borderRadius: BorderRadius.circular(10.0),
+                      onPressed: _showFilterSheet,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            CupertinoIcons.line_horizontal_3_decrease,
+                            size: 14.0,
+                            color: warmAccentColor,
+                          ),
+                          const SizedBox(width: 5.0),
+                          Text(
+                            _selectedFilter == UnitFilterOption.all
+                                ? 'Filter'
+                                : _activeFilterLabel,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: headingColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12.0),
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: visibleUnits.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12.0),
+                  itemBuilder: (context, index) {
+                    final unit = visibleUnits[index];
+                    final overdueTenant = _findOverdueTenantForUnit(unit);
+                    return _OwnedUnitCard(
+                      unit: unit,
+                      onTap: () => _showUnitDetailsDialog(unit),
+                      onAdjustRent: () => _showAdjustRentDialog(unit),
+                      onPingTenant: overdueTenant != null
+                          ? () => _showPingTenantDialog(context, overdueTenant)
+                          : null,
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool highlight;
+
+  const _SummaryPill({
+    required this.icon,
+    required this.label,
+    this.highlight = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
+    final headingColor = kHeadingColor.resolveFrom(context);
+    final warmAccentColor = kWarmAccentColor.resolveFrom(context);
+
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 7.0),
+        decoration: BoxDecoration(
+          color: highlight
+              ? warmAccentColor.withValues(alpha: 0.2)
+              : (isDark
+                  ? const Color(0x1FECE7CD)
+                  : const Color(0x127A323E)),
+          borderRadius: BorderRadius.circular(10.0),
+          border: highlight
+              ? Border.all(color: warmAccentColor, width: 0.8)
+              : null,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 13.0,
+              color: highlight ? warmAccentColor : headingColor,
+            ),
+            const SizedBox(width: 4.0),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.0,
+                  fontWeight: FontWeight.w700,
+                  color: headingColor,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OwnedUnitCard extends StatelessWidget {
+  final OwnedUnit unit;
+  final VoidCallback onTap;
+  final VoidCallback onAdjustRent;
+  final VoidCallback? onPingTenant;
+
+  const _OwnedUnitCard({
+    required this.unit,
+    required this.onTap,
+    required this.onAdjustRent,
+    this.onPingTenant,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
+    final headingColor = kHeadingColor.resolveFrom(context);
+    final secondaryText = kSecondaryTextColor.resolveFrom(context);
+    final warmAccentColor = kWarmAccentColor.resolveFrom(context);
+    final borderColor = kBorderColor.resolveFrom(context);
+    final cardSurfaceColor = isDark ? kObsidianSurface : CupertinoColors.white;
+
+    final Color statusBg = unit.needsAttention
+        ? (isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFEE2E2))
+        : (isDark ? const Color(0xFF14532D) : const Color(0xFFDCFCE7));
+    final Color statusText = unit.needsAttention
+        ? (isDark ? const Color(0xFFFECACA) : const Color(0xFF991B1B))
+        : (isDark ? const Color(0xFFBBF7D0) : const Color(0xFF166534));
+    final Color statusBorder = unit.needsAttention
+        ? (isDark ? const Color(0xFFEF4444) : const Color(0xFFFCA5A5))
+        : (isDark ? const Color(0xFF22C55E) : const Color(0xFF86EFAC));
+
+    return CupertinoButton(
+      padding: EdgeInsets.zero,
+      onPressed: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16.0),
+        decoration: BoxDecoration(
+          color: cardSurfaceColor,
+          borderRadius: BorderRadius.circular(16.0),
+          border: Border.all(
+            color: unit.needsAttention
+                ? warmAccentColor.withValues(alpha: 0.6)
+                : borderColor,
+            width: 1.0,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 40.0,
+                  height: 40.0,
+                  decoration: BoxDecoration(
+                    color: warmAccentColor.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(11.0),
+                  ),
+                  child: Icon(
+                    CupertinoIcons.building_2_fill,
+                    size: 20.0,
+                    color: warmAccentColor,
+                  ),
+                ),
+                const SizedBox(width: 12.0),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${unit.location} • ${unit.unitName}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w700,
+                                color: headingColor,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8.0),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8.5,
+                              vertical: 4.0,
+                            ),
+                            decoration: BoxDecoration(
+                              color: statusBg,
+                              borderRadius: BorderRadius.circular(8.0),
+                              border: Border.all(color: statusBorder, width: 0.8),
+                            ),
+                            child: Text(
+                              unit.needsAttention ? 'Needs Action' : 'All Clear',
+                              style: TextStyle(
+                                fontSize: 11.0,
+                                fontWeight: FontWeight.w700,
+                                color: statusText,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5.0),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${unit.propertyType} • ${unit.monthlyRentBhd.toStringAsFixed(0)} BHD / mo',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: secondaryText,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8.0),
+                          CupertinoButton(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8.5,
+                              vertical: 3.5,
+                            ),
+                            minimumSize: Size.zero,
+                            color: kAmberGold.withAlpha(70),
+                            borderRadius: BorderRadius.circular(7.0),
+                            onPressed: onAdjustRent,
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  CupertinoIcons.pencil,
+                                  size: 11.5,
+                                  color: kObsidian,
+                                ),
+                                SizedBox(width: 3.5),
+                                Text(
+                                  'Adjust',
+                                  style: TextStyle(
+                                    fontSize: 11.0,
+                                    fontWeight: FontWeight.w700,
+                                    color: kObsidian,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14.0),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12.0,
+                vertical: 10.0,
+              ),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0x14ECE7CD)
+                    : const Color(0x0D02111B),
+                borderRadius: BorderRadius.circular(12.0),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Total Rent Taken',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: secondaryText,
+                          ),
+                        ),
+                        const SizedBox(height: 2.0),
+                        Text(
+                          '${unit.totalRentCollectedBhd.toStringAsFixed(3)} BHD',
+                          style: TextStyle(
+                            fontSize: 15.0,
+                            fontWeight: FontWeight.w800,
+                            color: headingColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    height: 26.0,
+                    width: 1.0,
+                    margin: const EdgeInsets.symmetric(horizontal: 12.0),
+                    color: borderColor,
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Tenants',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: secondaryText,
+                          ),
+                        ),
+                        const SizedBox(height: 2.0),
+                        Row(
+                          children: [
+                            Icon(
+                              CupertinoIcons.person_2_fill,
+                              size: 14.0,
+                              color: warmAccentColor,
+                            ),
+                            const SizedBox(width: 5.0),
+                            Text(
+                              '${unit.tenantCount} ${unit.tenantCount == 1 ? "Tenant" : "Tenants"}',
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                color: headingColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (unit.activeNeed != null) ...[
+              const SizedBox(height: 10.0),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10.0,
+                  vertical: 7.0,
+                ),
+                decoration: BoxDecoration(
+                  color: warmAccentColor.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(9.0),
+                  border: Border.all(
+                    color: warmAccentColor.withValues(alpha: 0.5),
+                    width: 0.8,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      unit.needsMaintenance
+                          ? CupertinoIcons.wrench_fill
+                          : CupertinoIcons.exclamationmark_circle_fill,
+                      size: 14.0,
+                      color: warmAccentColor,
+                    ),
+                    const SizedBox(width: 6.0),
+                    Expanded(
+                      child: Text(
+                        'Needs: ${unit.activeNeed!}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.0,
+                          fontWeight: FontWeight.w600,
+                          color: headingColor,
+                        ),
+                      ),
+                    ),
+                    if (onPingTenant != null) ...[
+                      const SizedBox(width: 8.0),
+                      CupertinoButton(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8.0,
+                          vertical: 3.5,
+                        ),
+                        minimumSize: Size.zero,
+                        color: statusBg,
+                        borderRadius: BorderRadius.circular(7.0),
+                        onPressed: onPingTenant,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              CupertinoIcons.bell_fill,
+                              size: 11.0,
+                              color: statusText,
+                            ),
+                            const SizedBox(width: 4.0),
+                            Text(
+                              'Ping',
+                              style: TextStyle(
+                                fontSize: 11.0,
+                                fontWeight: FontWeight.w700,
+                                color: statusText,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum PaymentLedgerFilter { all, tenantToLandlord, landlordToService }
+
+class LandlordPaymentsTab extends StatefulWidget {
+  const LandlordPaymentsTab({super.key});
+
+  @override
+  State<LandlordPaymentsTab> createState() => _LandlordPaymentsTabState();
+}
+
+class _LandlordPaymentsTabState extends State<LandlordPaymentsTab> {
+  PaymentLedgerFilter _selectedFilter = PaymentLedgerFilter.all;
+
+  List<PortfolioTransaction> get _filteredTransactions {
+    final list = kDummyTransactions.where((tx) {
+      switch (_selectedFilter) {
+        case PaymentLedgerFilter.all:
+          return true;
+        case PaymentLedgerFilter.tenantToLandlord:
+          return tx.partyType == TransactionPartyType.tenantToLandlord;
+        case PaymentLedgerFilter.landlordToService:
+          return tx.partyType == TransactionPartyType.landlordToService;
+      }
+    }).toList();
+
+    list.sort((a, b) => b.date.compareTo(a.date));
+    return list;
+  }
+
+  void _showAddPaymentMethodSheet() {
+    const List<String> methodTypes = [
+      'BenefitPay',
+      'Bank IBAN',
+      'Debit / Credit Card',
+      'Apple Pay',
+    ];
+
+    String selectedType = methodTypes[0];
+    final labelController = TextEditingController();
+    final accountController = TextEditingController();
+    bool setAsDefault = true;
+    String? errorText;
+
+    String placeholderForType(String type) {
+      switch (type) {
+        case 'BenefitPay':
+          return 'Mobile number or IBAN (e.g. +973 3642 8910)';
+        case 'Bank IBAN':
+          return 'Bahrain IBAN (e.g. BH67 NBOB 0000 1234 5678 90)';
+        case 'Debit / Credit Card':
+          return 'Card number (16 digits)';
+        case 'Apple Pay':
+          return 'Linked card last 4 digits (e.g. 4412)';
+        default:
+          return 'Account details';
+      }
+    }
+
+    IconData iconForType(String type) {
+      switch (type) {
+        case 'BenefitPay':
+          return CupertinoIcons.device_phone_portrait;
+        case 'Bank IBAN':
+          return CupertinoIcons.building_2_fill;
+        case 'Debit / Credit Card':
+        case 'Apple Pay':
+        default:
+          return CupertinoIcons.creditcard_fill;
+      }
+    }
+
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (BuildContext sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final isDark =
+                CupertinoTheme.brightnessOf(context) == Brightness.dark;
+            final bgColor = kAppBackgroundColor.resolveFrom(context);
+            final headingColor = kHeadingColor.resolveFrom(context);
+            final bodyColor = kBodyTextColor.resolveFrom(context);
+            final secondaryText = kSecondaryTextColor.resolveFrom(context);
+            final warmAccentColor = kWarmAccentColor.resolveFrom(context);
+            final borderColor = kBorderColor.resolveFrom(context);
+            final cardColor = isDark ? kObsidianSurface : CupertinoColors.white;
+
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
+              ),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20.0, 14.0, 20.0, 28.0),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24.0),
+                  ),
+                  border: Border(
+                    top: BorderSide(color: borderColor, width: 1.0),
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 38.0,
+                            height: 4.5,
+                            decoration: BoxDecoration(
+                              color: borderColor,
+                              borderRadius: BorderRadius.circular(4.0),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14.0),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Add Payment Method',
+                              style: TextStyle(
+                                fontSize: 19.0,
+                                fontWeight: FontWeight.w800,
+                                color: headingColor,
+                              ),
+                            ),
+                            CupertinoButton(
+                              padding: EdgeInsets.zero,
+                              minimumSize: Size.zero,
+                              onPressed: () => Navigator.pop(sheetContext),
+                              child: Icon(
+                                CupertinoIcons.xmark_circle_fill,
+                                size: 22.0,
+                                color: secondaryText,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4.0),
+                        Text(
+                          'Receive rent payouts and pay maintenance vendors.',
+                          style: TextStyle(
+                            fontSize: 13.0,
+                            color: secondaryText,
+                          ),
+                        ),
+                        const SizedBox(height: 16.0),
+                        Text(
+                          'Method Type',
+                          style: TextStyle(
+                            fontSize: 13.0,
+                            fontWeight: FontWeight.w700,
+                            color: headingColor,
+                          ),
+                        ),
+                        const SizedBox(height: 8.0),
+                        Wrap(
+                          spacing: 8.0,
+                          runSpacing: 8.0,
+                          children: methodTypes.map((type) {
+                            final isSelected = selectedType == type;
+                            return CupertinoButton(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12.0,
+                                vertical: 8.0,
+                              ),
+                              minimumSize: Size.zero,
+                              color: isSelected ? warmAccentColor : cardColor,
+                              borderRadius: BorderRadius.circular(10.0),
+                              onPressed: () {
+                                setSheetState(() {
+                                  selectedType = type;
+                                  errorText = null;
+                                });
+                              },
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    iconForType(type),
+                                    size: 14.0,
+                                    color: isSelected
+                                        ? (isDark ? kObsidian : kCream)
+                                        : headingColor,
+                                  ),
+                                  const SizedBox(width: 6.0),
+                                  Text(
+                                    type,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: isSelected
+                                          ? (isDark ? kObsidian : kCream)
+                                          : headingColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: 16.0),
+                        Text(
+                          'Account / Bank Name (Optional)',
+                          style: TextStyle(
+                            fontSize: 13.0,
+                            fontWeight: FontWeight.w700,
+                            color: headingColor,
+                          ),
+                        ),
+                        const SizedBox(height: 6.0),
+                        CupertinoTextField(
+                          controller: labelController,
+                          placeholder: 'e.g. BBK Business, Personal BenefitPay',
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14.0,
+                            vertical: 12.0,
+                          ),
+                          decoration: BoxDecoration(
+                            color: CupertinoColors.white,
+                            borderRadius: BorderRadius.circular(kControlRadius),
+                            border: Border.all(color: borderColor, width: 1.0),
+                          ),
+                          style: const TextStyle(color: kObsidian),
+                          placeholderStyle:
+                              const TextStyle(color: Color(0x7302111B)),
+                        ),
+                        const SizedBox(height: 14.0),
+                        Text(
+                          'Account / Card Details',
+                          style: TextStyle(
+                            fontSize: 13.0,
+                            fontWeight: FontWeight.w700,
+                            color: headingColor,
+                          ),
+                        ),
+                        const SizedBox(height: 6.0),
+                        CupertinoTextField(
+                          controller: accountController,
+                          placeholder: placeholderForType(selectedType),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14.0,
+                            vertical: 12.0,
+                          ),
+                          decoration: BoxDecoration(
+                            color: CupertinoColors.white,
+                            borderRadius: BorderRadius.circular(kControlRadius),
+                            border: Border.all(color: borderColor, width: 1.0),
+                          ),
+                          style: const TextStyle(color: kObsidian),
+                          placeholderStyle:
+                              const TextStyle(color: Color(0x7302111B)),
+                        ),
+                        const SizedBox(height: 14.0),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14.0,
+                            vertical: 8.0,
+                          ),
+                          decoration: BoxDecoration(
+                            color: cardColor,
+                            borderRadius: BorderRadius.circular(kControlRadius),
+                            border: Border.all(color: borderColor, width: 1.0),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Set as primary payout method',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: bodyColor,
+                                ),
+                              ),
+                              CupertinoSwitch(
+                                value: setAsDefault,
+                                activeTrackColor: warmAccentColor,
+                                onChanged: (bool val) {
+                                  setSheetState(() => setAsDefault = val);
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (errorText != null) ...[
+                          const SizedBox(height: 10.0),
+                          _ErrorBanner(message: errorText!),
+                        ],
+                        const SizedBox(height: 18.0),
+                        SizedBox(
+                          width: double.infinity,
+                          child: CupertinoButton(
+                            color: kPrimaryButtonColor.resolveFrom(context),
+                            borderRadius: BorderRadius.circular(kControlRadius),
+                            onPressed: () {
+                              final rawAccount = accountController.text.trim();
+                              if (rawAccount.length < 4) {
+                                setSheetState(() {
+                                  errorText =
+                                      'Enter at least the last 4 characters of your account or card.';
+                                });
+                                return;
+                              }
+
+                              final customTitle = labelController.text.trim();
+                              final lastFour = rawAccount.substring(
+                                rawAccount.length - 4,
+                              );
+                              final formattedDetail =
+                                  selectedType == 'Bank IBAN'
+                                      ? 'IBAN ****$lastFour'
+                                      : '****$lastFour';
+
+                              final newItem = PaymentMethodItem(
+                                id: 'PM-${DateTime.now().millisecondsSinceEpoch}',
+                                type: selectedType,
+                                title: customTitle.isNotEmpty
+                                    ? customTitle
+                                    : selectedType,
+                                detail: formattedDetail,
+                                icon: iconForType(selectedType),
+                                isDefault: setAsDefault,
+                              );
+
+                              HapticFeedback.mediumImpact();
+                              setState(() {
+                                UserSession.addPaymentMethod(newItem);
+                              });
+                              Navigator.pop(sheetContext);
+                            },
+                            child: Text(
+                              'Save Payment Method',
+                              style: TextStyle(
+                                fontSize: 16.0,
+                                fontWeight: FontWeight.w700,
+                                color: kPrimaryButtonTextColor
+                                    .resolveFrom(context),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showPaymentMethodOptions(PaymentMethodItem method) {
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (BuildContext sheetContext) {
+        return CupertinoActionSheet(
+          title: Text(method.title),
+          message: Text(
+            '${method.type} • ${method.detail}'
+            '${method.isDefault ? " (Primary Payout)" : ""}',
+          ),
+          actions: [
+            if (!method.isDefault)
+              CupertinoActionSheetAction(
+                onPressed: () {
+                  setState(() {
+                    UserSession.setDefaultPaymentMethod(method.id);
+                  });
+                  Navigator.pop(sheetContext);
+                },
+                child: const Text('Set as Primary Payout Method'),
+              ),
+            if (UserSession.savedPaymentMethods.length > 1)
+              CupertinoActionSheetAction(
+                isDestructiveAction: true,
+                onPressed: () {
+                  setState(() {
+                    UserSession.removePaymentMethod(method.id);
+                  });
+                  Navigator.pop(sheetContext);
+                },
+                child: const Text('Remove Method'),
+              ),
+          ],
+          cancelButton: CupertinoActionSheetAction(
+            onPressed: () => Navigator.pop(sheetContext),
+            child: const Text('Cancel'),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showTransactionReceipt(PortfolioTransaction tx) {
+    final directionLabel = tx.isIncoming
+        ? 'Tenant → Landlord (Rent Inflow)'
+        : 'Landlord → Service Provider (Maintenance Outflow)';
+    final statusLabel =
+        tx.status == TransactionStatus.completed ? 'Completed' : 'Pending';
+
+    showCupertinoDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return CupertinoAlertDialog(
+          title: Text('Transaction ${tx.id}'),
+          content: Padding(
+            padding: const EdgeInsets.only(top: 8.0),
+            child: Text(
+              'Type: $directionLabel\n'
+              'Party: ${tx.counterpartyName}\n'
+              'Unit: ${tx.unitLabel}\n'
+              'Details: ${tx.description}\n'
+              'Amount: ${tx.isIncoming ? "+" : "-"}${tx.amountBhd.toStringAsFixed(3)} BHD\n'
+              'Method: ${tx.paymentMethod}\n'
+              'Date: ${tx.dateLabel} ($statusLabel)',
+            ),
+          ),
+          actions: [
+            CupertinoDialogAction(
+              isDefaultAction: true,
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Close'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildSegmentLabel(
+    BuildContext context,
+    PaymentLedgerFilter filter,
+    String label,
+  ) {
+    final isSelected = _selectedFilter == filter;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: isSelected
+              ? kSegmentActiveTextColor.resolveFrom(context)
+              : kBodyTextColor.resolveFrom(context),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
+    final headingColor = kHeadingColor.resolveFrom(context);
+    final secondaryText = kSecondaryTextColor.resolveFrom(context);
+    final warmAccentColor = kWarmAccentColor.resolveFrom(context);
+    final borderColor = kBorderColor.resolveFrom(context);
+    final cardSurfaceColor = isDark ? kObsidianSurface : CupertinoColors.white;
+
+    final double totalInflowBhd = kDummyTransactions
+        .where((tx) => tx.isIncoming)
+        .fold(0.0, (sum, tx) => sum + tx.amountBhd);
+    final double totalOutflowBhd = kDummyTransactions
+        .where((tx) => !tx.isIncoming)
+        .fold(0.0, (sum, tx) => sum + tx.amountBhd);
+    final double netCashflowBhd = totalInflowBhd - totalOutflowBhd;
+
+    final visibleTransactions = _filteredTransactions;
+    final paymentMethods = UserSession.savedPaymentMethods;
+
+    return CupertinoPageScaffold(
+      backgroundColor: kAppBackgroundColor,
+      navigationBar: CupertinoNavigationBar(
+        backgroundColor: kAppBackgroundColor,
+        border: Border(
+          bottom: BorderSide(color: borderColor, width: 0.5),
+        ),
+        middle: Text(
+          'Payments & Ledger',
+          style: TextStyle(color: headingColor, fontWeight: FontWeight.w700),
+        ),
+        trailing: CupertinoButton(
+          padding: EdgeInsets.zero,
+          minimumSize: Size.zero,
+          onPressed: _showAddPaymentMethodSheet,
+          child: Icon(
+            CupertinoIcons.plus_circle_fill,
+            size: 22.0,
+            color: warmAccentColor,
+          ),
+        ),
+      ),
+      child: SizedBox.expand(
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20.0, 18.0, 20.0, 110.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(18.0),
+                  decoration: BoxDecoration(
+                    color: cardSurfaceColor,
+                    borderRadius: BorderRadius.circular(18.0),
+                    border: Border.all(color: borderColor, width: 1.0),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Net Portfolio Cashflow (Nov 2026)',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: secondaryText,
+                        ),
+                      ),
+                      const SizedBox(height: 4.0),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            netCashflowBhd.toStringAsFixed(3),
+                            style: TextStyle(
+                              fontSize: 28.0,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                              color: headingColor,
+                            ),
+                          ),
+                          const SizedBox(width: 6.0),
+                          Text(
+                            'BHD',
+                            style: TextStyle(
+                              fontSize: 14.0,
+                              fontWeight: FontWeight.w700,
+                              color: warmAccentColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14.0),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.all(10.0),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? const Color(0x14ECE7CD)
+                                    : const Color(0x0D02111B),
+                                borderRadius: BorderRadius.circular(12.0),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        CupertinoIcons.arrow_down_left,
+                                        size: 13.0,
+                                        color: isDark
+                                            ? const Color(0xFF4ADE80)
+                                            : const Color(0xFF166534),
+                                      ),
+                                      const SizedBox(width: 4.0),
+                                      Text(
+                                        'Tenant Rent In',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: secondaryText,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 3.0),
+                                  Text(
+                                    '+${totalInflowBhd.toStringAsFixed(3)} BHD',
+                                    style: TextStyle(
+                                      fontSize: 14.0,
+                                      fontWeight: FontWeight.w800,
+                                      color: headingColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10.0),
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.all(10.0),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? const Color(0x14ECE7CD)
+                                    : const Color(0x0D02111B),
+                                borderRadius: BorderRadius.circular(12.0),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        CupertinoIcons.arrow_up_right,
+                                        size: 13.0,
+                                        color: warmAccentColor,
+                                      ),
+                                      const SizedBox(width: 4.0),
+                                      Text(
+                                        'Services Paid',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: secondaryText,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 3.0),
+                                  Text(
+                                    '-${totalOutflowBhd.toStringAsFixed(3)} BHD',
+                                    style: TextStyle(
+                                      fontSize: 14.0,
+                                      fontWeight: FontWeight.w800,
+                                      color: headingColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20.0),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Payment Methods (${paymentMethods.length})',
+                      style: TextStyle(
+                        fontSize: 17.0,
+                        fontWeight: FontWeight.w700,
+                        color: headingColor,
+                      ),
+                    ),
+                    CupertinoButton(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10.0,
+                        vertical: 5.0,
+                      ),
+                      minimumSize: Size.zero,
+                      color: kAmberGold,
+                      borderRadius: BorderRadius.circular(9.0),
+                      onPressed: _showAddPaymentMethodSheet,
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            CupertinoIcons.plus,
+                            size: 12.5,
+                            color: kObsidian,
+                          ),
+                          SizedBox(width: 4.0),
+                          Text(
+                            'Add Method',
+                            style: TextStyle(
+                              fontSize: 12.0,
+                              fontWeight: FontWeight.w700,
+                              color: kObsidian,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10.0),
+                SizedBox(
+                  height: 86.0,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: paymentMethods.length + 1,
+                    separatorBuilder: (_, _) => const SizedBox(width: 10.0),
+                    itemBuilder: (context, index) {
+                      if (index == paymentMethods.length) {
+                        return CupertinoButton(
+                          padding: EdgeInsets.zero,
+                          onPressed: _showAddPaymentMethodSheet,
+                          child: Container(
+                            width: 128.0,
+                            padding: const EdgeInsets.all(12.0),
+                            decoration: BoxDecoration(
+                              color: cardSurfaceColor,
+                              borderRadius: BorderRadius.circular(14.0),
+                              border: Border.all(
+                                color: warmAccentColor.withValues(alpha: 0.6),
+                                width: 1.0,
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  CupertinoIcons.plus_circle_fill,
+                                  size: 22.0,
+                                  color: warmAccentColor,
+                                ),
+                                const SizedBox(height: 6.0),
+                                Text(
+                                  'Add New',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: headingColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+
+                      final method = paymentMethods[index];
+                      return CupertinoButton(
+                        padding: EdgeInsets.zero,
+                        onPressed: () => _showPaymentMethodOptions(method),
+                        child: Container(
+                          width: 178.0,
+                          padding: const EdgeInsets.all(12.0),
+                          decoration: BoxDecoration(
+                            color: cardSurfaceColor,
+                            borderRadius: BorderRadius.circular(14.0),
+                            border: Border.all(
+                              color: method.isDefault
+                                  ? warmAccentColor
+                                  : borderColor,
+                              width: method.isDefault ? 1.3 : 1.0,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Icon(
+                                    method.icon,
+                                    size: 17.0,
+                                    color: warmAccentColor,
+                                  ),
+                                  if (method.isDefault)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6.0,
+                                        vertical: 2.0,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: warmAccentColor
+                                            .withValues(alpha: 0.2),
+                                        borderRadius:
+                                            BorderRadius.circular(6.0),
+                                      ),
+                                      child: Text(
+                                        'PRIMARY',
+                                        style: TextStyle(
+                                          fontSize: 9.0,
+                                          fontWeight: FontWeight.w800,
+                                          color: headingColor,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    method.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13.0,
+                                      fontWeight: FontWeight.w700,
+                                      color: headingColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2.0),
+                                  Text(
+                                    method.detail,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: secondaryText,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 20.0),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(kControlRadius),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: CupertinoSlidingSegmentedControl<PaymentLedgerFilter>(
+                      groupValue: _selectedFilter,
+                      thumbColor: warmAccentColor,
+                      backgroundColor: kSegmentTrackColor.resolveFrom(context),
+                      padding: const EdgeInsets.all(4.0),
+                      children: {
+                        PaymentLedgerFilter.all: _buildSegmentLabel(
+                          context,
+                          PaymentLedgerFilter.all,
+                          'All (${kDummyTransactions.length})',
+                        ),
+                        PaymentLedgerFilter.tenantToLandlord: _buildSegmentLabel(
+                          context,
+                          PaymentLedgerFilter.tenantToLandlord,
+                          'Tenants',
+                        ),
+                        PaymentLedgerFilter.landlordToService:
+                            _buildSegmentLabel(
+                          context,
+                          PaymentLedgerFilter.landlordToService,
+                          'Services',
+                        ),
+                      },
+                      onValueChanged: (PaymentLedgerFilter? value) {
+                        if (value != null) {
+                          setState(() => _selectedFilter = value);
+                        }
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18.0),
+                Text(
+                  'Transaction History (${visibleTransactions.length})',
+                  style: TextStyle(
+                    fontSize: 17.0,
+                    fontWeight: FontWeight.w700,
+                    color: headingColor,
+                  ),
+                ),
+                const SizedBox(height: 10.0),
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: visibleTransactions.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10.0),
+                  itemBuilder: (context, index) {
+                    final tx = visibleTransactions[index];
+                    return _TransactionCard(
+                      transaction: tx,
+                      onTap: () => _showTransactionReceipt(tx),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TransactionCard extends StatelessWidget {
+  final PortfolioTransaction transaction;
+  final VoidCallback onTap;
+
+  const _TransactionCard({
+    required this.transaction,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
+    final headingColor = kHeadingColor.resolveFrom(context);
+    final bodyColor = kBodyTextColor.resolveFrom(context);
+    final secondaryText = kSecondaryTextColor.resolveFrom(context);
+    final warmAccentColor = kWarmAccentColor.resolveFrom(context);
+    final borderColor = kBorderColor.resolveFrom(context);
+    final cardSurfaceColor = isDark ? kObsidianSurface : CupertinoColors.white;
+
+    final bool isIncoming = transaction.isIncoming;
+    final Color directionBg = isIncoming
+        ? (isDark ? const Color(0xFF14532D) : const Color(0xFFDCFCE7))
+        : warmAccentColor.withValues(alpha: 0.18);
+    final Color directionColor = isIncoming
+        ? (isDark ? const Color(0xFFBBF7D0) : const Color(0xFF166534))
+        : warmAccentColor;
+
+    final bool isPending = transaction.status == TransactionStatus.pending;
+
+    return CupertinoButton(
+      padding: EdgeInsets.zero,
+      onPressed: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14.0),
+        decoration: BoxDecoration(
+          color: cardSurfaceColor,
+          borderRadius: BorderRadius.circular(15.0),
+          border: Border.all(color: borderColor, width: 1.0),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42.0,
+              height: 42.0,
+              decoration: BoxDecoration(
+                color: directionBg,
+                borderRadius: BorderRadius.circular(12.0),
+              ),
+              child: Icon(
+                isIncoming
+                    ? CupertinoIcons.arrow_down_left
+                    : CupertinoIcons.wrench_fill,
+                size: 19.0,
+                color: directionColor,
+              ),
+            ),
+            const SizedBox(width: 12.0),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          transaction.counterpartyName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: bodyColor,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6.0),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6.0,
+                          vertical: 2.0,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? const Color(0x1FECE7CD)
+                              : const Color(0x127A323E),
+                          borderRadius: BorderRadius.circular(5.0),
+                        ),
+                        child: Text(
+                          isIncoming ? 'Tenant → You' : 'You → Service',
+                          style: TextStyle(
+                            fontSize: 10.0,
+                            fontWeight: FontWeight.w700,
+                            color: headingColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3.0),
+                  Text(
+                    '${transaction.description} • ${transaction.unitLabel}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.0,
+                      color: secondaryText,
+                    ),
+                  ),
+                  const SizedBox(height: 2.0),
+                  Text(
+                    '${transaction.dateLabel} • ${transaction.paymentMethod}',
+                    style: TextStyle(
+                      fontSize: 11.0,
+                      color: secondaryText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8.0),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${isIncoming ? "+" : "-"}${transaction.amountBhd.toStringAsFixed(3)} BHD',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: isIncoming
+                        ? (isDark
+                            ? const Color(0xFF4ADE80)
+                            : const Color(0xFF166534))
+                        : headingColor,
+                  ),
+                ),
+                const SizedBox(height: 4.0),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7.5,
+                    vertical: 2.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isPending
+                        ? (isDark
+                            ? const Color(0xFF7C2D12)
+                            : const Color(0xFFFFEDD5))
+                        : (isDark
+                            ? const Color(0x1FECE7CD)
+                            : const Color(0x1202111B)),
+                    borderRadius: BorderRadius.circular(6.0),
+                  ),
+                  child: Text(
+                    isPending ? 'Pending' : 'Settled',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: isPending
+                          ? (isDark
+                              ? const Color(0xFFFED7AA)
+                              : const Color(0xFF9A3412))
+                          : secondaryText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -2420,6 +5065,789 @@ class _MaintenanceOfferCard extends StatelessWidget {
   }
 }
 
+class LandlordServicesTab extends StatefulWidget {
+  final VoidCallback? onServiceBooked;
+
+  const LandlordServicesTab({
+    super.key,
+    this.onServiceBooked,
+  });
+
+  @override
+  State<LandlordServicesTab> createState() => _LandlordServicesTabState();
+}
+
+class _LandlordServicesTabState extends State<LandlordServicesTab> {
+  OfferFilterOption _selectedCategory = OfferFilterOption.all;
+
+  List<ServiceProviderListing> get _filteredServices {
+    return kDummyServiceProviders.where((service) {
+      switch (_selectedCategory) {
+        case OfferFilterOption.all:
+          return true;
+        case OfferFilterOption.ac:
+          return service.category == OfferCategory.ac;
+        case OfferFilterOption.plumbing:
+          return service.category == OfferCategory.plumbing;
+        case OfferFilterOption.cleaning:
+          return service.category == OfferCategory.cleaning;
+        case OfferFilterOption.electrical:
+          return service.category == OfferCategory.electrical;
+      }
+    }).toList();
+  }
+
+  void _showServiceDetailsSheet(ServiceProviderListing service) {
+    OwnedUnit selectedUnit = kDummyOwnedUnits.first;
+    PaymentMethodItem selectedMethod = UserSession.savedPaymentMethods.firstWhere(
+      (m) => m.isDefault,
+      orElse: () => UserSession.savedPaymentMethods.first,
+    );
+
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (BuildContext sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final isDark =
+                CupertinoTheme.brightnessOf(context) == Brightness.dark;
+            final bgColor = kAppBackgroundColor.resolveFrom(context);
+            final headingColor = kHeadingColor.resolveFrom(context);
+            final bodyColor = kBodyTextColor.resolveFrom(context);
+            final secondaryText = kSecondaryTextColor.resolveFrom(context);
+            final warmAccentColor = kWarmAccentColor.resolveFrom(context);
+            final borderColor = kBorderColor.resolveFrom(context);
+            final cardColor = isDark ? kObsidianSurface : CupertinoColors.white;
+
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.84,
+              padding: const EdgeInsets.fromLTRB(20.0, 12.0, 20.0, 24.0),
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24.0),
+                ),
+                border: Border(
+                  top: BorderSide(color: borderColor, width: 1.0),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40.0,
+                        height: 4.5,
+                        decoration: BoxDecoration(
+                          color: borderColor,
+                          borderRadius: BorderRadius.circular(4.0),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12.0),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9.0,
+                            vertical: 4.0,
+                          ),
+                          decoration: BoxDecoration(
+                            color: warmAccentColor.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(8.0),
+                          ),
+                          child: Text(
+                            service.specialtyBadge,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: headingColor,
+                            ),
+                          ),
+                        ),
+                        CupertinoButton(
+                          padding: EdgeInsets.zero,
+                          minimumSize: Size.zero,
+                          onPressed: () => Navigator.pop(sheetContext),
+                          child: Icon(
+                            CupertinoIcons.xmark_circle_fill,
+                            size: 24.0,
+                            color: secondaryText,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10.0),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              service.serviceTitle,
+                              style: TextStyle(
+                                fontSize: 22.0,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
+                                color: headingColor,
+                              ),
+                            ),
+                            const SizedBox(height: 12.0),
+
+                            // Provider / Company Card
+                            Container(
+                              padding: const EdgeInsets.all(14.0),
+                              decoration: BoxDecoration(
+                                color: cardColor,
+                                borderRadius: BorderRadius.circular(15.0),
+                                border: Border.all(
+                                  color: borderColor,
+                                  width: 1.0,
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        width: 40.0,
+                                        height: 40.0,
+                                        decoration: BoxDecoration(
+                                          color: kBurgundy,
+                                          borderRadius:
+                                              BorderRadius.circular(11.0),
+                                        ),
+                                        child: Icon(
+                                          service.isCompany
+                                              ? CupertinoIcons.building_2_fill
+                                              : CupertinoIcons.person_fill,
+                                          size: 20.0,
+                                          color: kCream,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 11.0),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              service.providerName,
+                                              style: TextStyle(
+                                                fontSize: 15.0,
+                                                fontWeight: FontWeight.w800,
+                                                color: headingColor,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2.0),
+                                            Text(
+                                              '★ ${service.rating.toStringAsFixed(1)} (${service.completedJobs} jobs) • ${service.area}',
+                                              style: TextStyle(
+                                                fontSize: 12.0,
+                                                color: secondaryText,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10.0),
+                                  Container(
+                                    height: 0.5,
+                                    color: borderColor,
+                                  ),
+                                  const SizedBox(height: 10.0),
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        CupertinoIcons.phone_fill,
+                                        size: 14.0,
+                                        color: warmAccentColor,
+                                      ),
+                                      const SizedBox(width: 6.0),
+                                      Text(
+                                        service.phone,
+                                        style: TextStyle(
+                                          fontSize: 13.0,
+                                          fontWeight: FontWeight.w600,
+                                          color: bodyColor,
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      Icon(
+                                        CupertinoIcons.mail_solid,
+                                        size: 14.0,
+                                        color: warmAccentColor,
+                                      ),
+                                      const SizedBox(width: 6.0),
+                                      Flexible(
+                                        child: Text(
+                                          service.email,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12.0,
+                                            color: secondaryText,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16.0),
+
+                            // Features Included
+                            Text(
+                              'Included Service Features',
+                              style: TextStyle(
+                                fontSize: 16.0,
+                                fontWeight: FontWeight.w700,
+                                color: headingColor,
+                              ),
+                            ),
+                            const SizedBox(height: 8.0),
+                            Container(
+                              padding: const EdgeInsets.all(14.0),
+                              decoration: BoxDecoration(
+                                color: cardColor,
+                                borderRadius: BorderRadius.circular(15.0),
+                                border: Border.all(
+                                  color: borderColor,
+                                  width: 1.0,
+                                ),
+                              ),
+                              child: Column(
+                                children: List.generate(
+                                  service.features.length,
+                                  (index) {
+                                    return Padding(
+                                      padding: EdgeInsets.only(
+                                        bottom: index <
+                                                service.features.length - 1
+                                            ? 10.0
+                                            : 0.0,
+                                      ),
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Icon(
+                                            CupertinoIcons
+                                                .checkmark_circle_fill,
+                                            size: 17.0,
+                                            color: warmAccentColor,
+                                          ),
+                                          const SizedBox(width: 9.0),
+                                          Expanded(
+                                            child: Text(
+                                              service.features[index],
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                height: 1.3,
+                                                color: bodyColor,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16.0),
+
+                            // Select Unit & Payment Method
+                            Text(
+                              'Target Property & Payment Option',
+                              style: TextStyle(
+                                fontSize: 16.0,
+                                fontWeight: FontWeight.w700,
+                                color: headingColor,
+                              ),
+                            ),
+                            const SizedBox(height: 8.0),
+                            SizedBox(
+                              height: 38.0,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: kDummyOwnedUnits.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(width: 8.0),
+                                itemBuilder: (context, index) {
+                                  final unit = kDummyOwnedUnits[index];
+                                  final isSelected =
+                                      unit.unitName == selectedUnit.unitName &&
+                                          unit.location ==
+                                              selectedUnit.location;
+                                  return CupertinoButton(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12.0,
+                                      vertical: 6.0,
+                                    ),
+                                    minimumSize: Size.zero,
+                                    color:
+                                        isSelected ? warmAccentColor : cardColor,
+                                    borderRadius: BorderRadius.circular(10.0),
+                                    onPressed: () {
+                                      setSheetState(() => selectedUnit = unit);
+                                    },
+                                    child: Text(
+                                      '${unit.location} • ${unit.unitName}',
+                                      style: TextStyle(
+                                        fontSize: 12.0,
+                                        fontWeight: FontWeight.w700,
+                                        color: isSelected
+                                            ? (isDark ? kObsidian : kCream)
+                                            : headingColor,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            const SizedBox(height: 10.0),
+                            Container(
+                              padding: const EdgeInsets.all(12.0),
+                              decoration: BoxDecoration(
+                                color: cardColor,
+                                borderRadius: BorderRadius.circular(15.0),
+                                border: Border.all(
+                                  color: borderColor,
+                                  width: 1.0,
+                                ),
+                              ),
+                              child: Column(
+                                children: UserSession.savedPaymentMethods
+                                    .map((method) {
+                                  final isChosen =
+                                      method.id == selectedMethod.id;
+                                  return CupertinoButton(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 7.0,
+                                    ),
+                                    minimumSize: Size.zero,
+                                    onPressed: () {
+                                      setSheetState(
+                                        () => selectedMethod = method,
+                                      );
+                                    },
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          method.icon,
+                                          size: 17.0,
+                                          color: warmAccentColor,
+                                        ),
+                                        const SizedBox(width: 10.0),
+                                        Expanded(
+                                          child: Text(
+                                            method.summaryLabel,
+                                            style: TextStyle(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: bodyColor,
+                                            ),
+                                          ),
+                                        ),
+                                        Icon(
+                                          isChosen
+                                              ? CupertinoIcons
+                                                  .largecircle_fill_circle
+                                              : CupertinoIcons.circle,
+                                          size: 19.0,
+                                          color: isChosen
+                                              ? warmAccentColor
+                                              : secondaryText,
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ),
+                            const SizedBox(height: 14.0),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    // Price & Pay Action Footer
+                    Container(
+                      padding: const EdgeInsets.only(top: 12.0),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: borderColor, width: 0.8),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Service Total',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: secondaryText,
+                                ),
+                              ),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  Text(
+                                    '${service.priceBhd.toStringAsFixed(3)} BHD',
+                                    style: TextStyle(
+                                      fontSize: 20.0,
+                                      fontWeight: FontWeight.w900,
+                                      color: headingColor,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5.0),
+                                  Text(
+                                    service.priceUnit,
+                                    style: TextStyle(
+                                      fontSize: 11.0,
+                                      color: secondaryText,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(width: 14.0),
+                          Expanded(
+                            child: CupertinoButton(
+                              color: kPrimaryButtonColor.resolveFrom(context),
+                              borderRadius:
+                                  BorderRadius.circular(kControlRadius),
+                              onPressed: () {
+                                final newTx = PortfolioTransaction(
+                                  id: 'TXN-${9000 + Random().nextInt(999)}',
+                                  counterpartyName: service.providerName,
+                                  description: service.serviceTitle,
+                                  unitLabel:
+                                      '${selectedUnit.location} • ${selectedUnit.unitName}',
+                                  amountBhd: service.priceBhd,
+                                  date: DateTime(2026, 11, 29),
+                                  dateLabel: 'Nov 29, 2026',
+                                  paymentMethod: selectedMethod.title,
+                                  partyType:
+                                      TransactionPartyType.landlordToService,
+                                  status: TransactionStatus.completed,
+                                );
+
+                                kDummyTransactions.insert(0, newTx);
+                                widget.onServiceBooked?.call();
+                                HapticFeedback.mediumImpact();
+                                Navigator.pop(sheetContext);
+
+                                showCupertinoDialog<void>(
+                                  context: context,
+                                  builder: (BuildContext confirmContext) {
+                                    return CupertinoAlertDialog(
+                                      title: const Text('Service Paid & Booked'),
+                                      content: Padding(
+                                        padding:
+                                            const EdgeInsets.only(top: 8.0),
+                                        child: Text(
+                                          'Paid ${service.priceBhd.toStringAsFixed(3)} BHD to ${service.providerName} '
+                                          'via ${selectedMethod.summaryLabel} for ${selectedUnit.location} • ${selectedUnit.unitName}.\n\n'
+                                          'Receipt ${newTx.id} has been added to your Payments ledger.',
+                                        ),
+                                      ),
+                                      actions: [
+                                        CupertinoDialogAction(
+                                          isDefaultAction: true,
+                                          onPressed: () =>
+                                              Navigator.pop(confirmContext),
+                                          child: const Text('Done'),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                );
+                              },
+                              child: Text(
+                                'Pay & Book',
+                                style: TextStyle(
+                                  fontSize: 16.0,
+                                  fontWeight: FontWeight.w700,
+                                  color: kPrimaryButtonTextColor
+                                      .resolveFrom(context),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
+    final headingColor = kHeadingColor.resolveFrom(context);
+    final secondaryText = kSecondaryTextColor.resolveFrom(context);
+    final warmAccentColor = kWarmAccentColor.resolveFrom(context);
+    final borderColor = kBorderColor.resolveFrom(context);
+    final cardSurfaceColor = isDark ? kObsidianSurface : CupertinoColors.white;
+
+    final visibleServices = _filteredServices;
+
+    const List<({OfferFilterOption option, String label})> categories = [
+      (option: OfferFilterOption.all, label: 'All'),
+      (option: OfferFilterOption.ac, label: 'AC'),
+      (option: OfferFilterOption.plumbing, label: 'Plumbing'),
+      (option: OfferFilterOption.cleaning, label: 'Cleaning'),
+      (option: OfferFilterOption.electrical, label: 'Electrical'),
+    ];
+
+    return CupertinoPageScaffold(
+      backgroundColor: kAppBackgroundColor,
+      navigationBar: CupertinoNavigationBar(
+        backgroundColor: kAppBackgroundColor,
+        border: Border(
+          bottom: BorderSide(color: borderColor, width: 0.5),
+        ),
+        middle: Text(
+          'Service Providers',
+          style: TextStyle(color: headingColor, fontWeight: FontWeight.w700),
+        ),
+      ),
+      child: SizedBox.expand(
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20.0, 18.0, 20.0, 110.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Trusted Bahrain Specialists',
+                  style: TextStyle(
+                    fontSize: 23.0,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: -0.3,
+                    color: headingColor,
+                  ),
+                ),
+                const SizedBox(height: 4.0),
+                Text(
+                  'Tap any provider to inspect features, pricing, and pay directly.',
+                  style: TextStyle(fontSize: 13.5, color: secondaryText),
+                ),
+                const SizedBox(height: 14.0),
+                SizedBox(
+                  height: 36.0,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: categories.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8.0),
+                    itemBuilder: (context, index) {
+                      final item = categories[index];
+                      final isSelected = _selectedCategory == item.option;
+                      return CupertinoButton(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14.0,
+                          vertical: 6.0,
+                        ),
+                        minimumSize: Size.zero,
+                        color: isSelected ? warmAccentColor : cardSurfaceColor,
+                        borderRadius: BorderRadius.circular(10.0),
+                        onPressed: () {
+                          setState(() => _selectedCategory = item.option);
+                        },
+                        child: Text(
+                          item.label,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: isSelected
+                                ? (isDark ? kObsidian : kCream)
+                                : headingColor,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 16.0),
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: visibleServices.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12.0),
+                  itemBuilder: (context, index) {
+                    final service = visibleServices[index];
+                    return CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      onPressed: () => _showServiceDetailsSheet(service),
+                      child: Container(
+                        padding: const EdgeInsets.all(16.0),
+                        decoration: BoxDecoration(
+                          color: cardSurfaceColor,
+                          borderRadius: BorderRadius.circular(16.0),
+                          border: Border.all(color: borderColor, width: 1.0),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 44.0,
+                                  height: 44.0,
+                                  decoration: BoxDecoration(
+                                    color:
+                                        warmAccentColor.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(12.0),
+                                  ),
+                                  child: Icon(
+                                    service.icon,
+                                    size: 21.0,
+                                    color: warmAccentColor,
+                                  ),
+                                ),
+                                const SizedBox(width: 12.0),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        service.serviceTitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 15.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: headingColor,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3.0),
+                                      Text(
+                                        service.providerName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13.0,
+                                          fontWeight: FontWeight.w600,
+                                          color: warmAccentColor,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3.0),
+                                      Text(
+                                        '★ ${service.rating.toStringAsFixed(1)} • ${service.specialtyBadge}',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: secondaryText,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8.0),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      '${service.priceBhd.toStringAsFixed(3)} BHD',
+                                      style: TextStyle(
+                                        fontSize: 14.0,
+                                        fontWeight: FontWeight.w800,
+                                        color: headingColor,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2.0),
+                                    Text(
+                                      service.priceUnit,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        color: secondaryText,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12.0),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11.0,
+                                vertical: 8.0,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? const Color(0x14ECE7CD)
+                                    : const Color(0x0D02111B),
+                                borderRadius: BorderRadius.circular(11.0),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    CupertinoIcons.phone_fill,
+                                    size: 13.0,
+                                    color: warmAccentColor,
+                                  ),
+                                  const SizedBox(width: 6.0),
+                                  Text(
+                                    service.phone,
+                                    style: TextStyle(
+                                      fontSize: 12.0,
+                                      fontWeight: FontWeight.w600,
+                                      color: headingColor,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  Text(
+                                    'View Features & Pay',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: warmAccentColor,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 3.0),
+                                  Icon(
+                                    CupertinoIcons.chevron_right,
+                                    size: 13.0,
+                                    color: warmAccentColor,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _TenantRentRow extends StatelessWidget {
   final TenantRentRecord tenant;
 
@@ -2537,24 +5965,61 @@ class _TenantRentRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4.0),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8.5,
-                  vertical: 3.0,
-                ),
-                decoration: BoxDecoration(
-                  color: badgeBackground,
-                  borderRadius: BorderRadius.circular(8.0),
-                  border: Border.all(color: badgeBorderColor, width: 0.8),
-                ),
-                child: Text(
-                  statusLabel,
-                  style: TextStyle(
-                    fontSize: 11.0,
-                    fontWeight: FontWeight.w700,
-                    color: badgeTextColor,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (tenant.status == RentPaymentStatus.overdue) ...[
+                    CupertinoButton(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7.5,
+                        vertical: 3.0,
+                      ),
+                      minimumSize: Size.zero,
+                      color: badgeBackground,
+                      borderRadius: BorderRadius.circular(8.0),
+                      onPressed: () => _showPingTenantDialog(context, tenant),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            CupertinoIcons.bell_fill,
+                            size: 10.5,
+                            color: badgeTextColor,
+                          ),
+                          const SizedBox(width: 3.0),
+                          Text(
+                            'Ping',
+                            style: TextStyle(
+                              fontSize: 11.0,
+                              fontWeight: FontWeight.w700,
+                              color: badgeTextColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 5.0),
+                  ],
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8.5,
+                      vertical: 3.0,
+                    ),
+                    decoration: BoxDecoration(
+                      color: badgeBackground,
+                      borderRadius: BorderRadius.circular(8.0),
+                      border: Border.all(color: badgeBorderColor, width: 0.8),
+                    ),
+                    child: Text(
+                      statusLabel,
+                      style: TextStyle(
+                        fontSize: 11.0,
+                        fontWeight: FontWeight.w700,
+                        color: badgeTextColor,
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ],
           ),
@@ -2564,61 +6029,741 @@ class _TenantRentRow extends StatelessWidget {
   }
 }
 
-class _PlaceholderLandlordTab extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
+class LandlordProfileTab extends StatefulWidget {
+  final String landlordName;
+  final ValueChanged<String> onNameUpdated;
+  final VoidCallback onOpenUnitsTab;
+  final VoidCallback onOpenPaymentsTab;
 
-  const _PlaceholderLandlordTab({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
+  const LandlordProfileTab({
+    super.key,
+    required this.landlordName,
+    required this.onNameUpdated,
+    required this.onOpenUnitsTab,
+    required this.onOpenPaymentsTab,
   });
 
   @override
+  State<LandlordProfileTab> createState() => _LandlordProfileTabState();
+}
+
+class _LandlordProfileTabState extends State<LandlordProfileTab> {
+  bool _autoRentReminders = true;
+  bool _maintenanceAlerts = true;
+
+  String get _displayUsername {
+    final saved = UserSession.registeredUsername;
+    if (saved != null && saved.isNotEmpty) {
+      return saved.startsWith('@') ? saved : '@$saved';
+    }
+    final sanitized =
+        widget.landlordName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    return '@${sanitized.isEmpty ? "landlord" : sanitized}';
+  }
+
+  String get _displayPhone {
+    final saved = UserSession.registeredPhone;
+    if (saved != null && saved.isNotEmpty) {
+      return saved;
+    }
+    return '+973 3642 8910';
+  }
+
+  void _showEditProfileDialog() {
+    final nameController = TextEditingController(text: widget.landlordName);
+    final usernameController = TextEditingController(
+      text: _displayUsername.replaceFirst('@', ''),
+    );
+    final phoneController = TextEditingController(text: _displayPhone);
+    String? errorText;
+
+    showCupertinoDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return CupertinoAlertDialog(
+              title: const Text('Edit Landlord Profile'),
+              content: Padding(
+                padding: const EdgeInsets.only(top: 12.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CupertinoTextField(
+                      controller: nameController,
+                      placeholder: 'Full name',
+                      textCapitalization: TextCapitalization.words,
+                    ),
+                    const SizedBox(height: 8.0),
+                    CupertinoTextField(
+                      controller: usernameController,
+                      placeholder: 'Username',
+                      prefix: const Padding(
+                        padding: EdgeInsets.only(left: 8.0),
+                        child: Text('@'),
+                      ),
+                    ),
+                    const SizedBox(height: 8.0),
+                    CupertinoTextField(
+                      controller: phoneController,
+                      placeholder: 'Phone number (+973...)',
+                      keyboardType: TextInputType.phone,
+                    ),
+                    if (errorText != null) ...[
+                      const SizedBox(height: 6.0),
+                      Text(
+                        errorText!,
+                        style: const TextStyle(
+                          color: CupertinoColors.systemRed,
+                          fontSize: 12.0,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                CupertinoDialogAction(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                CupertinoDialogAction(
+                  isDefaultAction: true,
+                  onPressed: () {
+                    final newName = nameController.text.trim();
+                    final newUsername = usernameController.text.trim();
+                    final newPhone = phoneController.text.trim();
+                    if (newName.isEmpty ||
+                        newUsername.isEmpty ||
+                        newPhone.isEmpty) {
+                      setDialogState(() {
+                        errorText = 'All profile fields are required.';
+                      });
+                      return;
+                    }
+                    UserSession.registeredFullName = newName;
+                    UserSession.registeredUsername = newUsername;
+                    UserSession.registeredPhone = newPhone;
+                    widget.onNameUpdated(newName);
+                    setState(() {});
+                    Navigator.pop(dialogContext);
+                  },
+                  child: const Text('Save'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showPayoutMethodSheet() {
+    final methods = UserSession.savedPaymentMethods;
+
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (BuildContext sheetContext) {
+        return CupertinoActionSheet(
+          title: const Text('Rent Payout Destination'),
+          message: const Text('Select where tenant rent transfers settle'),
+          actions: methods.map((method) {
+            return CupertinoActionSheetAction(
+              onPressed: () {
+                setState(() {
+                  UserSession.setDefaultPaymentMethod(method.id);
+                });
+                Navigator.pop(sheetContext);
+              },
+              child: Text(method.summaryLabel),
+            );
+          }).toList(),
+          cancelButton: CupertinoActionSheetAction(
+            onPressed: () => Navigator.pop(sheetContext),
+            child: const Text('Cancel'),
+          ),
+        );
+      },
+    );
+  }
+
+  void _confirmSignOut() {
+    showCupertinoDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return CupertinoAlertDialog(
+          title: const Text('Sign Out'),
+          content: const Padding(
+            padding: EdgeInsets.only(top: 8.0),
+            child: Text('Are you sure you want to sign out of DaarPal?'),
+          ),
+          actions: [
+            CupertinoDialogAction(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            CupertinoDialogAction(
+              isDestructiveAction: true,
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  CupertinoPageRoute(
+                    builder: (_) => const OnboardingScreen(),
+                  ),
+                  (route) => false,
+                );
+              },
+              child: const Text('Sign Out'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final isDark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
     final headingColor = kHeadingColor.resolveFrom(context);
+    final bodyColor = kBodyTextColor.resolveFrom(context);
     final secondaryText = kSecondaryTextColor.resolveFrom(context);
-    final accentColor = kWarmAccentColor.resolveFrom(context);
+    final warmAccentColor = kWarmAccentColor.resolveFrom(context);
+    final borderColor = kBorderColor.resolveFrom(context);
+    final cardSurfaceColor = isDark ? kObsidianSurface : CupertinoColors.white;
+
+    final int totalUnits = kDummyOwnedUnits.length;
+    final int totalTenants = kDummyOwnedUnits.fold(
+      0,
+      (sum, u) => sum + u.tenantCount,
+    );
+    final double totalCollectedBhd = kDummyOwnedUnits.fold(
+      0.0,
+      (sum, u) => sum + u.totalRentCollectedBhd,
+    );
+
+    final String initials = widget.landlordName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part[0].toUpperCase())
+        .join();
 
     return CupertinoPageScaffold(
       backgroundColor: kAppBackgroundColor,
       navigationBar: CupertinoNavigationBar(
         backgroundColor: kAppBackgroundColor,
         border: Border(
-          bottom: BorderSide(
-            color: kBorderColor.resolveFrom(context),
-            width: 0.5,
+          bottom: BorderSide(color: borderColor, width: 0.5),
+        ),
+        middle: Text(
+          'Landlord Profile',
+          style: TextStyle(color: headingColor, fontWeight: FontWeight.w700),
+        ),
+        trailing: CupertinoButton(
+          padding: EdgeInsets.zero,
+          minimumSize: Size.zero,
+          onPressed: _showEditProfileDialog,
+          child: Text(
+            'Edit',
+            style: TextStyle(
+              fontSize: 15.0,
+              fontWeight: FontWeight.w700,
+              color: warmAccentColor,
+            ),
           ),
         ),
-        middle: Text(title, style: TextStyle(color: headingColor)),
       ),
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 44.0, color: accentColor),
-              const SizedBox(height: 12.0),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 22.0,
-                  fontWeight: FontWeight.bold,
-                  color: headingColor,
+      child: SizedBox.expand(
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20.0, 18.0, 20.0, 110.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(18.0),
+                  decoration: BoxDecoration(
+                    color: cardSurfaceColor,
+                    borderRadius: BorderRadius.circular(18.0),
+                    border: Border.all(color: borderColor, width: 1.0),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 62.0,
+                            height: 62.0,
+                            decoration: BoxDecoration(
+                              color: kBurgundy,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: warmAccentColor,
+                                width: 2.0,
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              initials.isEmpty ? 'DP' : initials,
+                              style: const TextStyle(
+                                fontSize: 22.0,
+                                fontWeight: FontWeight.w800,
+                                color: kCream,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 14.0),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  widget.landlordName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 20.0,
+                                    fontWeight: FontWeight.w800,
+                                    color: headingColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 2.0),
+                                Text(
+                                  _displayUsername,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: secondaryText,
+                                  ),
+                                ),
+                                const SizedBox(height: 6.0),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8.5,
+                                    vertical: 3.0,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? const Color(0xFF14532D)
+                                        : const Color(0xFFDCFCE7),
+                                    borderRadius: BorderRadius.circular(7.0),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        CupertinoIcons.checkmark_seal_fill,
+                                        size: 12.0,
+                                        color: isDark
+                                            ? const Color(0xFFBBF7D0)
+                                            : const Color(0xFF166534),
+                                      ),
+                                      const SizedBox(width: 4.0),
+                                      Text(
+                                        'Verified Bahrain Landlord',
+                                        style: TextStyle(
+                                          fontSize: 11.0,
+                                          fontWeight: FontWeight.w700,
+                                          color: isDark
+                                              ? const Color(0xFFBBF7D0)
+                                              : const Color(0xFF166534),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16.0),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10.0,
+                          vertical: 12.0,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? const Color(0x14ECE7CD)
+                              : const Color(0x0D02111B),
+                          borderRadius: BorderRadius.circular(13.0),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: widget.onOpenUnitsTab,
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      '$totalUnits',
+                                      style: TextStyle(
+                                        fontSize: 17.0,
+                                        fontWeight: FontWeight.w800,
+                                        color: headingColor,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2.0),
+                                    Text(
+                                      'Properties',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: secondaryText,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Container(
+                              height: 28.0,
+                              width: 1.0,
+                              color: borderColor,
+                            ),
+                            Expanded(
+                              child: Column(
+                                children: [
+                                  Text(
+                                    '$totalTenants',
+                                    style: TextStyle(
+                                      fontSize: 17.0,
+                                      fontWeight: FontWeight.w800,
+                                      color: headingColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2.0),
+                                  Text(
+                                    'Active Tenants',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: secondaryText,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              height: 28.0,
+                              width: 1.0,
+                              color: borderColor,
+                            ),
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: widget.onOpenPaymentsTab,
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      '${totalCollectedBhd.toStringAsFixed(0)} BHD',
+                                      style: TextStyle(
+                                        fontSize: 17.0,
+                                        fontWeight: FontWeight.w800,
+                                        color: headingColor,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2.0),
+                                    Text(
+                                      'YTD Rent',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: secondaryText,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6.0),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14.0, color: secondaryText),
-              ),
-            ],
+                const SizedBox(height: 22.0),
+                Text(
+                  'Account & Contact Details',
+                  style: TextStyle(
+                    fontSize: 16.0,
+                    fontWeight: FontWeight.w700,
+                    color: headingColor,
+                  ),
+                ),
+                const SizedBox(height: 10.0),
+                Container(
+                  decoration: BoxDecoration(
+                    color: cardSurfaceColor,
+                    borderRadius: BorderRadius.circular(16.0),
+                    border: Border.all(color: borderColor, width: 1.0),
+                  ),
+                  child: Column(
+                    children: [
+                      _ProfileInfoRow(
+                        icon: CupertinoIcons.phone_fill,
+                        label: 'Mobile Number',
+                        value: _displayPhone,
+                      ),
+                      _ProfileDivider(borderColor: borderColor),
+                      _ProfileInfoRow(
+                        icon: CupertinoIcons.at,
+                        label: 'Username',
+                        value: _displayUsername,
+                      ),
+                      _ProfileDivider(borderColor: borderColor),
+                      _ProfileInfoRow(
+                        icon: CupertinoIcons.doc_checkmark_fill,
+                        label: 'Landlord Registry ID',
+                        value: UserSession.registrationNumber,
+                      ),
+                      _ProfileDivider(borderColor: borderColor),
+                      const _ProfileInfoRow(
+                        icon: CupertinoIcons.location_solid,
+                        label: 'Jurisdiction',
+                        value: 'Kingdom of Bahrain (BHD)',
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 22.0),
+                Text(
+                  'Payouts & Preferences',
+                  style: TextStyle(
+                    fontSize: 16.0,
+                    fontWeight: FontWeight.w700,
+                    color: headingColor,
+                  ),
+                ),
+                const SizedBox(height: 10.0),
+                Container(
+                  decoration: BoxDecoration(
+                    color: cardSurfaceColor,
+                    borderRadius: BorderRadius.circular(16.0),
+                    border: Border.all(color: borderColor, width: 1.0),
+                  ),
+                  child: Column(
+                    children: [
+                      CupertinoButton(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14.0,
+                          vertical: 12.0,
+                        ),
+                        onPressed: _showPayoutMethodSheet,
+                        child: Row(
+                          children: [
+                            Icon(
+                              CupertinoIcons.building_2_fill,
+                              size: 18.0,
+                              color: warmAccentColor,
+                            ),
+                            const SizedBox(width: 12.0),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Payout Account',
+                                    style: TextStyle(
+                                      fontSize: 12.0,
+                                      color: secondaryText,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2.0),
+                                  Text(
+                                    UserSession.payoutMethod,
+                                    style: TextStyle(
+                                      fontSize: 14.0,
+                                      fontWeight: FontWeight.w700,
+                                      color: bodyColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              CupertinoIcons.chevron_right,
+                              size: 16.0,
+                              color: secondaryText,
+                            ),
+                          ],
+                        ),
+                      ),
+                      _ProfileDivider(borderColor: borderColor),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14.0,
+                          vertical: 8.0,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              CupertinoIcons.bell_fill,
+                              size: 18.0,
+                              color: warmAccentColor,
+                            ),
+                            const SizedBox(width: 12.0),
+                            Expanded(
+                              child: Text(
+                                'Auto-Ping Overdue Tenants',
+                                style: TextStyle(
+                                  fontSize: 14.0,
+                                  fontWeight: FontWeight.w600,
+                                  color: bodyColor,
+                                ),
+                              ),
+                            ),
+                            CupertinoSwitch(
+                              value: _autoRentReminders,
+                              activeTrackColor: warmAccentColor,
+                              onChanged: (bool val) {
+                                setState(() => _autoRentReminders = val);
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      _ProfileDivider(borderColor: borderColor),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14.0,
+                          vertical: 8.0,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              CupertinoIcons.wrench_fill,
+                              size: 18.0,
+                              color: warmAccentColor,
+                            ),
+                            const SizedBox(width: 12.0),
+                            Expanded(
+                              child: Text(
+                                'Unit Maintenance Alerts',
+                                style: TextStyle(
+                                  fontSize: 14.0,
+                                  fontWeight: FontWeight.w600,
+                                  color: bodyColor,
+                                ),
+                              ),
+                            ),
+                            CupertinoSwitch(
+                              value: _maintenanceAlerts,
+                              activeTrackColor: warmAccentColor,
+                              onChanged: (bool val) {
+                                setState(() => _maintenanceAlerts = val);
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24.0),
+                SizedBox(
+                  width: double.infinity,
+                  child: CupertinoButton(
+                    color: isDark
+                        ? const Color(0xFF7F1D1D)
+                        : const Color(0xFFFEE2E2),
+                    borderRadius: BorderRadius.circular(kControlRadius),
+                    onPressed: _confirmSignOut,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          CupertinoIcons.square_arrow_left,
+                          size: 18.0,
+                          color: isDark
+                              ? const Color(0xFFFECACA)
+                              : const Color(0xFF991B1B),
+                        ),
+                        const SizedBox(width: 8.0),
+                        Text(
+                          'Sign Out',
+                          style: TextStyle(
+                            fontSize: 16.0,
+                            fontWeight: FontWeight.w700,
+                            color: isDark
+                                ? const Color(0xFFFECACA)
+                                : const Color(0xFF991B1B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ProfileInfoRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _ProfileInfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bodyColor = kBodyTextColor.resolveFrom(context);
+    final secondaryText = kSecondaryTextColor.resolveFrom(context);
+    final warmAccentColor = kWarmAccentColor.resolveFrom(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
+      child: Row(
+        children: [
+          Icon(icon, size: 18.0, color: warmAccentColor),
+          const SizedBox(width: 12.0),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(fontSize: 12.0, color: secondaryText),
+                ),
+                const SizedBox(height: 2.0),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 14.0,
+                    fontWeight: FontWeight.w700,
+                    color: bodyColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileDivider extends StatelessWidget {
+  final Color borderColor;
+
+  const _ProfileDivider({required this.borderColor});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 0.5,
+      margin: const EdgeInsets.symmetric(horizontal: 14.0),
+      color: borderColor,
     );
   }
 }
