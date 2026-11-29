@@ -1622,6 +1622,10 @@ class OnboardingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Always use the light mode colors on this screen.
+    final Color fixedHeadingColor = kHeadingColor.color;
+    final Color fixedSubtextColor = kSecondaryTextColor.color;
+
     return CupertinoPageScaffold(
       backgroundColor: kAppBackgroundColor,
       child: Stack(
@@ -1647,7 +1651,7 @@ class OnboardingScreen extends StatelessWidget {
                       fontSize: 34.0,
                       fontWeight: FontWeight.bold,
                       letterSpacing: -0.5,
-                      color: kHeadingColor.resolveFrom(context),
+                      color: fixedHeadingColor,
                     ),
                   ),
                   const SizedBox(height: 12.0),
@@ -1656,7 +1660,7 @@ class OnboardingScreen extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16.0,
                       height: 1.4,
-                      color: kSecondaryTextColor.resolveFrom(context),
+                      color: fixedSubtextColor,
                     ),
                   ),
                   const Spacer(),
