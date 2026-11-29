@@ -2007,23 +2007,17 @@ class _AccountCreationPageState extends State<AccountCreationPage> {
         '${_selectedCountry.dialCode}${_phoneController.text.trim()}';
     UserSession.activeRole = _selectedRole;
 
-    if (_selectedRole == UserRole.tenant) {
-      Navigator.pushAndRemoveUntil(
-        context,
-        CupertinoPageRoute(
-          builder: (_) => TenantDashboardPage(tenantName: actualName),
-        ),
-        (route) => false,
-      );
-    } else {
-      Navigator.pushAndRemoveUntil(
-        context,
-        CupertinoPageRoute(
-          builder: (_) => LandlordDashboardPage(landlordName: actualName),
-        ),
-        (route) => false,
-      );
-    }
+    final Widget destination = switch (_selectedRole) {
+      UserRole.tenant => TenantDashboardPage(tenantName: actualName),
+      UserRole.merchant => MerchantDashboardPage(merchantName: actualName),
+      UserRole.landlord => LandlordDashboardPage(landlordName: actualName),
+    };
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      CupertinoPageRoute(builder: (_) => destination),
+      (route) => false,
+    );
   }
 
   Widget _buildRoleSegmentLabel(
@@ -2321,7 +2315,7 @@ class _SignInPageState extends State<SignInPage> {
     super.dispose();
   }
 
-  void _handleSignIn() {
+    void _handleSignIn() {
     if (_identifierController.text.trim().isEmpty ||
         _passwordController.text.isEmpty) {
       setState(() {
@@ -2332,28 +2326,24 @@ class _SignInPageState extends State<SignInPage> {
 
     setState(() => _errorMessage = null);
 
-    final actualName = UserSession.registeredFullName ??
-        (UserSession.activeRole == UserRole.tenant
-            ? 'Zainab Al-Arrayed'
-            : 'Alex');
+    final String fallbackName = switch (UserSession.activeRole) {
+      UserRole.tenant => 'Zainab Al-Arrayed',
+      UserRole.merchant => 'Gulf Breeze HVAC',
+      UserRole.landlord => 'Alex',
+    };
+    final actualName = UserSession.registeredFullName ?? fallbackName;
 
-    if (UserSession.activeRole == UserRole.tenant) {
-      Navigator.pushAndRemoveUntil(
-        context,
-        CupertinoPageRoute(
-          builder: (_) => TenantDashboardPage(tenantName: actualName),
-        ),
-        (route) => false,
-      );
-    } else {
-      Navigator.pushAndRemoveUntil(
-        context,
-        CupertinoPageRoute(
-          builder: (_) => LandlordDashboardPage(landlordName: actualName),
-        ),
-        (route) => false,
-      );
-    }
+    final Widget destination = switch (UserSession.activeRole) {
+      UserRole.tenant => TenantDashboardPage(tenantName: actualName),
+      UserRole.merchant => MerchantDashboardPage(merchantName: actualName),
+      UserRole.landlord => LandlordDashboardPage(landlordName: actualName),
+    };
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      CupertinoPageRoute(builder: (_) => destination),
+      (route) => false,
+    );
   }
 
   void _showForgotPasswordDialog() {
@@ -5872,8 +5862,2286 @@ class _TenantProfileTabState extends State<TenantProfileTab> {
 }
 
 // ============================================================================
-// LANDLORD DASHBOARD & TABS
+// MERCHANT MODELS, SAMPLE DATA, DASHBOARD & TABS
 // ============================================================================
+
+enum MerchantOfferStatus { active, paused }
+
+enum MerchantRedemptionStatus { redeemed, pendingVerification }
+
+class MerchantPartnerOffer {
+  final String id;
+  final String title;
+  final String subtitle;
+  final String discountBadge;
+  final int pointsCost;
+  final int claimsCount;
+  final double revenueGeneratedBhd;
+  final MerchantOfferStatus status;
+  final IconData icon;
+
+  const MerchantPartnerOffer({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.discountBadge,
+    required this.pointsCost,
+    required this.claimsCount,
+    required this.revenueGeneratedBhd,
+    required this.status,
+    required this.icon,
+  });
+
+  MerchantPartnerOffer copyWith({
+    String? title,
+    String? subtitle,
+    String? discountBadge,
+    int? pointsCost,
+    int? claimsCount,
+    double? revenueGeneratedBhd,
+    MerchantOfferStatus? status,
+    IconData? icon,
+  }) {
+    return MerchantPartnerOffer(
+      id: id,
+      title: title ?? this.title,
+      subtitle: subtitle ?? this.subtitle,
+      discountBadge: discountBadge ?? this.discountBadge,
+      pointsCost: pointsCost ?? this.pointsCost,
+      claimsCount: claimsCount ?? this.claimsCount,
+      revenueGeneratedBhd: revenueGeneratedBhd ?? this.revenueGeneratedBhd,
+      status: status ?? this.status,
+      icon: icon ?? this.icon,
+    );
+  }
+}
+
+class MerchantVoucherRedemption {
+  final String code;
+  final String residentName;
+  final String unitLabel;
+  final String offerTitle;
+  final String timeLabel;
+  final double orderValueBhd;
+  final MerchantRedemptionStatus status;
+
+  const MerchantVoucherRedemption({
+    required this.code,
+    required this.residentName,
+    required this.unitLabel,
+    required this.offerTitle,
+    required this.timeLabel,
+    required this.orderValueBhd,
+    required this.status,
+  });
+
+  MerchantVoucherRedemption copyWith({
+    MerchantRedemptionStatus? status,
+  }) {
+    return MerchantVoucherRedemption(
+      code: code,
+      residentName: residentName,
+      unitLabel: unitLabel,
+      offerTitle: offerTitle,
+      timeLabel: timeLabel,
+      orderValueBhd: orderValueBhd,
+      status: status ?? this.status,
+    );
+  }
+}
+
+class MerchantBusinessProfile {
+  final String businessName;
+  final String categoryLabel;
+  final String crNumber;
+  final String branchArea;
+  final String contactPhone;
+  final String contactEmail;
+  final String operatingHours;
+  final double rating;
+  final int totalReviews;
+
+  const MerchantBusinessProfile({
+    required this.businessName,
+    required this.categoryLabel,
+    required this.crNumber,
+    required this.branchArea,
+    required this.contactPhone,
+    required this.contactEmail,
+    required this.operatingHours,
+    required this.rating,
+    required this.totalReviews,
+  });
+}
+
+class MerchantAccountState {
+  static const MerchantBusinessProfile profile = MerchantBusinessProfile(
+    businessName: 'Gulf Breeze HVAC W.L.L.',
+    categoryLabel: 'Home & Property Services • Certified HVAC',
+    crNumber: 'CR-148920-01',
+    branchArea: 'Seef, Manama & Northern Governorate, Bahrain',
+    contactPhone: '+973 1742 8890',
+    contactEmail: 'dispatch@gulfbreezebh.com',
+    operatingHours: 'Sat – Thu • 08:00 AM – 08:00 PM',
+    rating: 4.9,
+    totalReviews: 318,
+  );
+
+  static final List<MerchantPartnerOffer> offers = [
+    const MerchantPartnerOffer(
+      id: 'MCH-OFF-01',
+      title: 'Split & Central AC Tune-Up',
+      subtitle: '25% off refrigerant check, filter clean & coil flush',
+      discountBadge: '25% OFF',
+      pointsCost: 200,
+      claimsCount: 34,
+      revenueGeneratedBhd: 612.0,
+      status: MerchantOfferStatus.active,
+      icon: CupertinoIcons.snow,
+    ),
+    const MerchantPartnerOffer(
+      id: 'MCH-OFF-02',
+      title: 'Deep Coil & Duct Wash',
+      subtitle: '30% off high-pressure indoor & outdoor unit wash',
+      discountBadge: '30% OFF',
+      pointsCost: 300,
+      claimsCount: 19,
+      revenueGeneratedBhd: 418.0,
+      status: MerchantOfferStatus.active,
+      icon: CupertinoIcons.sparkles,
+    ),
+    const MerchantPartnerOffer(
+      id: 'MCH-OFF-03',
+      title: 'Priority Landlord Callout Credit',
+      subtitle: '15.000 BHD off multi-unit seasonal inspection',
+      discountBadge: '15 BHD OFF',
+      pointsCost: 250,
+      claimsCount: 11,
+      revenueGeneratedBhd: 295.0,
+      status: MerchantOfferStatus.paused,
+      icon: CupertinoIcons.wrench_fill,
+    ),
+  ];
+
+  static final List<MerchantVoucherRedemption> redemptions = [
+    const MerchantVoucherRedemption(
+      code: 'DP-HVAC-4829',
+      residentName: 'Zainab Al-Arrayed',
+      unitLabel: 'Saar Gate • Apt 301',
+      offerTitle: 'Split & Central AC Tune-Up (25% OFF)',
+      timeLabel: 'Today • 11:20 AM',
+      orderValueBhd: 24.0,
+      status: MerchantRedemptionStatus.pendingVerification,
+    ),
+    const MerchantVoucherRedemption(
+      code: 'DP-HVAC-3914',
+      residentName: 'Khalid Al-Mannai',
+      unitLabel: 'Seef Tower • Apt 402',
+      offerTitle: 'Deep Coil & Duct Wash (30% OFF)',
+      timeLabel: 'Yesterday • 04:45 PM',
+      orderValueBhd: 38.5,
+      status: MerchantRedemptionStatus.redeemed,
+    ),
+    const MerchantVoucherRedemption(
+      code: 'DP-HVAC-3102',
+      residentName: 'Yusuf Al-Doseri',
+      unitLabel: 'Amwaj Lagoon • Villa 12',
+      offerTitle: 'Split & Central AC Tune-Up (25% OFF)',
+      timeLabel: 'Nov 26, 2026',
+      orderValueBhd: 64.0,
+      status: MerchantRedemptionStatus.redeemed,
+    ),
+    const MerchantVoucherRedemption(
+      code: 'DP-HVAC-2871',
+      residentName: 'Mariam Salman',
+      unitLabel: 'Riffa Views • Townhouse 4',
+      offerTitle: 'Priority Landlord Callout Credit (15 BHD OFF)',
+      timeLabel: 'Nov 22, 2026',
+      orderValueBhd: 55.0,
+      status: MerchantRedemptionStatus.redeemed,
+    ),
+  ];
+}
+
+// ============================================================================
+// MERCHANT DASHBOARD PAGE
+// ============================================================================
+
+class MerchantDashboardPage extends StatefulWidget {
+  final String merchantName;
+
+  const MerchantDashboardPage({
+    super.key,
+    required this.merchantName,
+  });
+
+  @override
+  State<MerchantDashboardPage> createState() => _MerchantDashboardPageState();
+}
+
+class _MerchantDashboardPageState extends State<MerchantDashboardPage> {
+  int _currentIndex = 0;
+  String? _merchantName;
+
+  String get _resolvedMerchantName => _merchantName ?? widget.merchantName;
+
+  static const List<_GlassNavItem> _merchantNavItems = [
+    (
+      label: 'Home',
+      icon: CupertinoIcons.house,
+      activeIcon: CupertinoIcons.house_fill,
+    ),
+    (
+      label: 'Offers',
+      icon: CupertinoIcons.tag,
+      activeIcon: CupertinoIcons.tag_fill,
+    ),
+    (
+      label: 'Vouchers',
+      icon: CupertinoIcons.ticket,
+      activeIcon: CupertinoIcons.ticket_fill,
+    ),
+    (
+      label: 'Profile',
+      icon: CupertinoIcons.person,
+      activeIcon: CupertinoIcons.person_fill,
+    ),
+  ];
+
+  void _openVerifyCodeSheet() {
+    final codeController = TextEditingController();
+    String? errorText;
+
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (BuildContext sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final isDark =
+                CupertinoTheme.brightnessOf(context) == Brightness.dark;
+            final bgColor = kAppBackgroundColor.resolveFrom(context);
+            final headingColor = kHeadingColor.resolveFrom(context);
+            final secondaryText = kSecondaryTextColor.resolveFrom(context);
+            final borderColor = kBorderColor.resolveFrom(context);
+            final cardColor = isDark ? kObsidianSurface : CupertinoColors.white;
+
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
+              ),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20.0, 14.0, 20.0, 28.0),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24.0),
+                  ),
+                  border: Border(
+                    top: BorderSide(color: borderColor, width: 1.0),
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40.0,
+                          height: 4.5,
+                          decoration: BoxDecoration(
+                            color: borderColor,
+                            borderRadius: BorderRadius.circular(4.0),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14.0),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Verify Resident Voucher',
+                            style: TextStyle(
+                              fontSize: 19.0,
+                              fontWeight: FontWeight.w800,
+                              color: headingColor,
+                            ),
+                          ),
+                          CupertinoButton(
+                            padding: EdgeInsets.zero,
+                            minimumSize: Size.zero,
+                            onPressed: () => Navigator.pop(sheetContext),
+                            child: Icon(
+                              CupertinoIcons.xmark_circle_fill,
+                              size: 22.0,
+                              color: secondaryText,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4.0),
+                      Text(
+                        'Enter a voucher code (e.g. DP-HVAC-4829) or any new code from a DaarPal resident.',
+                        style: TextStyle(fontSize: 12.5, color: secondaryText),
+                      ),
+                      const SizedBox(height: 14.0),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14.0),
+                        decoration: BoxDecoration(
+                          color: cardColor,
+                          borderRadius: BorderRadius.circular(kControlRadius),
+                          border: Border.all(color: borderColor, width: 1.0),
+                        ),
+                        child: CupertinoTextField.borderless(
+                          controller: codeController,
+                          placeholder: 'DP-HVAC-XXXX',
+                          textCapitalization: TextCapitalization.characters,
+                          style: TextStyle(
+                            fontSize: 16.0,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.2,
+                            color: headingColor,
+                          ),
+                          placeholderStyle: TextStyle(color: secondaryText),
+                          padding: const EdgeInsets.symmetric(vertical: 13.0),
+                        ),
+                      ),
+                      if (errorText != null) ...[
+                        const SizedBox(height: 10.0),
+                        _ErrorBanner(message: errorText!),
+                      ],
+                      const SizedBox(height: 18.0),
+                      SizedBox(
+                        width: double.infinity,
+                        child: CupertinoButton(
+                          color: kPrimaryButtonColor.resolveFrom(context),
+                          borderRadius: BorderRadius.circular(kControlRadius),
+                          onPressed: () {
+                            final normalized =
+                                codeController.text.trim().toUpperCase();
+                            if (normalized.length < 4) {
+                              setSheetState(() {
+                                errorText =
+                                    'Please enter a valid voucher code.';
+                              });
+                              return;
+                            }
+
+                            final existingIdx =
+                                MerchantAccountState.redemptions.indexWhere(
+                              (r) => r.code.toUpperCase() == normalized,
+                            );
+
+                            late final MerchantVoucherRedemption verifiedEntry;
+                            if (existingIdx != -1) {
+                              verifiedEntry = MerchantAccountState
+                                  .redemptions[existingIdx]
+                                  .copyWith(
+                                status: MerchantRedemptionStatus.redeemed,
+                              );
+                              MerchantAccountState.redemptions[existingIdx] =
+                                  verifiedEntry;
+                            } else {
+                              verifiedEntry = MerchantVoucherRedemption(
+                                code: normalized,
+                                residentName: 'Verified DaarPal Resident',
+                                unitLabel: 'Bahrain Registered Unit',
+                                offerTitle:
+                                    MerchantAccountState.offers.first.title,
+                                timeLabel: 'Just now',
+                                orderValueBhd: 25.0,
+                                status: MerchantRedemptionStatus.redeemed,
+                              );
+                              MerchantAccountState.redemptions
+                                  .insert(0, verifiedEntry);
+                            }
+
+                            HapticFeedback.heavyImpact();
+                            setState(() {});
+                            Navigator.pop(sheetContext);
+
+                            showCupertinoDialog<void>(
+                              context: context,
+                              builder: (BuildContext confirmContext) {
+                                return CupertinoAlertDialog(
+                                  title: const Text('Voucher Redeemed'),
+                                  content: Padding(
+                                    padding: const EdgeInsets.only(top: 8.0),
+                                    child: Text(
+                                      'Code ${verifiedEntry.code} for ${verifiedEntry.residentName} '
+                                      '(${verifiedEntry.unitLabel}) is now marked as Redeemed.',
+                                    ),
+                                  ),
+                                  actions: [
+                                    CupertinoDialogAction(
+                                      isDefaultAction: true,
+                                      onPressed: () =>
+                                          Navigator.pop(confirmContext),
+                                      child: const Text('Done'),
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+                          },
+                          child: Text(
+                            'Verify & Redeem Code',
+                            style: TextStyle(
+                              fontSize: 16.0,
+                              fontWeight: FontWeight.w700,
+                              color: kPrimaryButtonTextColor
+                                  .resolveFrom(context),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _openCreateOfferSheet() {
+    final titleController = TextEditingController();
+    final subtitleController = TextEditingController();
+    final badgeController = TextEditingController(text: '20% OFF');
+    int pointsCost = 200;
+    String? errorText;
+
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (BuildContext sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final isDark =
+                CupertinoTheme.brightnessOf(context) == Brightness.dark;
+            final bgColor = kAppBackgroundColor.resolveFrom(context);
+            final headingColor = kHeadingColor.resolveFrom(context);
+            final bodyColor = kBodyTextColor.resolveFrom(context);
+            final secondaryText = kSecondaryTextColor.resolveFrom(context);
+            final warmAccentColor = kWarmAccentColor.resolveFrom(context);
+            final borderColor = kBorderColor.resolveFrom(context);
+            final cardColor = isDark ? kObsidianSurface : CupertinoColors.white;
+
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
+              ),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20.0, 14.0, 20.0, 28.0),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24.0),
+                  ),
+                  border: Border(
+                    top: BorderSide(color: borderColor, width: 1.0),
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 40.0,
+                            height: 4.5,
+                            decoration: BoxDecoration(
+                              color: borderColor,
+                              borderRadius: BorderRadius.circular(4.0),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14.0),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Create Resident Offer',
+                              style: TextStyle(
+                                fontSize: 19.0,
+                                fontWeight: FontWeight.w800,
+                                color: headingColor,
+                              ),
+                            ),
+                            CupertinoButton(
+                              padding: EdgeInsets.zero,
+                              minimumSize: Size.zero,
+                              onPressed: () => Navigator.pop(sheetContext),
+                              child: Icon(
+                                CupertinoIcons.xmark_circle_fill,
+                                size: 22.0,
+                                color: secondaryText,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12.0),
+                        _RoundedTextField(
+                          controller: titleController,
+                          icon: CupertinoIcons.tag_fill,
+                          placeholder: 'Offer title (e.g. Seasonal Duct Check)',
+                          textCapitalization: TextCapitalization.words,
+                        ),
+                        const SizedBox(height: 10.0),
+                        _RoundedTextField(
+                          controller: badgeController,
+                          icon: CupertinoIcons.percent,
+                          placeholder: 'Badge (e.g. 20% OFF or 10 BHD OFF)',
+                        ),
+                        const SizedBox(height: 10.0),
+                        _RoundedTextField(
+                          controller: subtitleController,
+                          icon: CupertinoIcons.doc_text,
+                          placeholder: 'Short description for tenants',
+                          textCapitalization: TextCapitalization.sentences,
+                        ),
+                        const SizedBox(height: 14.0),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Points Required to Redeem',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: headingColor,
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10.0,
+                                vertical: 4.0,
+                              ),
+                              decoration: BoxDecoration(
+                                color: kAmberGold,
+                                borderRadius: BorderRadius.circular(8.0),
+                              ),
+                              child: Text(
+                                '$pointsCost pts',
+                                style: const TextStyle(
+                                  fontSize: 13.0,
+                                  fontWeight: FontWeight.w900,
+                                  color: kObsidian,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8.0),
+                        Row(
+                          children: [150, 200, 250, 350].map((cost) {
+                            final selected = pointsCost == cost;
+                            return Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  right: cost != 350 ? 8.0 : 0.0,
+                                ),
+                                child: CupertinoButton(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 8.0),
+                                  minimumSize: Size.zero,
+                                  color: selected ? warmAccentColor : cardColor,
+                                  borderRadius: BorderRadius.circular(10.0),
+                                  onPressed: () {
+                                    setSheetState(() => pointsCost = cost);
+                                  },
+                                  child: Text(
+                                    '$cost',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: selected
+                                          ? (isDark ? kObsidian : kCream)
+                                          : bodyColor,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                        if (errorText != null) ...[
+                          const SizedBox(height: 10.0),
+                          _ErrorBanner(message: errorText!),
+                        ],
+                        const SizedBox(height: 18.0),
+                        SizedBox(
+                          width: double.infinity,
+                          child: CupertinoButton(
+                            color: kPrimaryButtonColor.resolveFrom(context),
+                            borderRadius: BorderRadius.circular(kControlRadius),
+                            onPressed: () {
+                              final title = titleController.text.trim();
+                              final badge = badgeController.text.trim();
+                              final subtitle = subtitleController.text.trim();
+                              if (title.isEmpty || badge.isEmpty) {
+                                setSheetState(() {
+                                  errorText =
+                                      'Please enter an offer title and badge.';
+                                });
+                                return;
+                              }
+
+                              MerchantAccountState.offers.insert(
+                                0,
+                                MerchantPartnerOffer(
+                                  id: 'MCH-OFF-${100 + Random().nextInt(899)}',
+                                  title: title,
+                                  subtitle: subtitle.isEmpty
+                                      ? 'Exclusive offer for verified DaarPal residents'
+                                      : subtitle,
+                                  discountBadge: badge,
+                                  pointsCost: pointsCost,
+                                  claimsCount: 0,
+                                  revenueGeneratedBhd: 0.0,
+                                  status: MerchantOfferStatus.active,
+                                  icon: CupertinoIcons.tag_fill,
+                                ),
+                              );
+
+                              HapticFeedback.mediumImpact();
+                              setState(() {});
+                              Navigator.pop(sheetContext);
+                            },
+                            child: Text(
+                              'Publish Offer',
+                              style: TextStyle(
+                                fontSize: 16.0,
+                                fontWeight: FontWeight.w700,
+                                color: kPrimaryButtonTextColor
+                                    .resolveFrom(context),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bgColor = kAppBackgroundColor.resolveFrom(context);
+    final List<Widget> pages = [
+      MerchantHomeTab(
+        merchantName: _resolvedMerchantName,
+        onVerifyCodePressed: _openVerifyCodeSheet,
+        onCreateOfferPressed: _openCreateOfferSheet,
+        onOpenOffersTab: () => setState(() => _currentIndex = 1),
+        onOpenVouchersTab: () => setState(() => _currentIndex = 2),
+        onStateChanged: () => setState(() {}),
+      ),
+      MerchantOffersTab(
+        onCreateOfferPressed: _openCreateOfferSheet,
+        onStateChanged: () => setState(() {}),
+      ),
+      MerchantVouchersTab(
+        onVerifyCodePressed: _openVerifyCodeSheet,
+        onStateChanged: () => setState(() {}),
+      ),
+      MerchantProfileTab(
+        merchantName: _resolvedMerchantName,
+        onNameUpdated: (String updatedName) {
+          setState(() => _merchantName = updatedName);
+        },
+        onOpenOffersTab: () => setState(() => _currentIndex = 1),
+        onOpenVouchersTab: () => setState(() => _currentIndex = 2),
+      ),
+    ];
+
+    return ColoredBox(
+      color: bgColor,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          IndexedStack(
+            index: _currentIndex,
+            children: pages,
+          ),
+          Positioned(
+            left: 12.0,
+            right: 12.0,
+            bottom: 0.0,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10.0),
+                child: _IosGlassTabBar(
+                  currentIndex: _currentIndex,
+                  items: _merchantNavItems,
+                  onTap: (int index) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _currentIndex = index);
+                  },
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// MERCHANT HOME TAB
+// ============================================================================
+
+class MerchantHomeTab extends StatelessWidget {
+  final String merchantName;
+  final VoidCallback onVerifyCodePressed;
+  final VoidCallback onCreateOfferPressed;
+  final VoidCallback onOpenOffersTab;
+  final VoidCallback onOpenVouchersTab;
+  final VoidCallback onStateChanged;
+
+  const MerchantHomeTab({
+    super.key,
+    required this.merchantName,
+    required this.onVerifyCodePressed,
+    required this.onCreateOfferPressed,
+    required this.onOpenOffersTab,
+    required this.onOpenVouchersTab,
+    required this.onStateChanged,
+  });
+
+  void _showNotificationsSheet(BuildContext context) {
+    final pendingCount = MerchantAccountState.redemptions
+        .where((r) => r.status == MerchantRedemptionStatus.pendingVerification)
+        .length;
+
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (BuildContext sheetContext) {
+        return CupertinoActionSheet(
+          title: const Text('Merchant Notifications'),
+          message: Text(
+            '• $pendingCount resident voucher code(s) awaiting verification.\n'
+            '• Your active offers are visible to on-time DaarPal tenants.',
+          ),
+          cancelButton: CupertinoActionSheetAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.pop(sheetContext),
+            child: const Text('Close'),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
+    final headingColor = kHeadingColor.resolveFrom(context);
+    final bodyColor = kBodyTextColor.resolveFrom(context);
+    final secondaryText = kSecondaryTextColor.resolveFrom(context);
+    final warmAccentColor = kWarmAccentColor.resolveFrom(context);
+    final borderColor = kBorderColor.resolveFrom(context);
+    final cardSurfaceColor = isDark ? kObsidianSurface : CupertinoColors.white;
+
+    final int activeOffersCount = MerchantAccountState.offers
+        .where((o) => o.status == MerchantOfferStatus.active)
+        .length;
+    final int totalClaims = MerchantAccountState.offers
+        .fold(0, (sum, o) => sum + o.claimsCount);
+    final double totalPartnerSalesBhd = MerchantAccountState.offers
+        .fold(0.0, (sum, o) => sum + o.revenueGeneratedBhd);
+    final int pendingCount = MerchantAccountState.redemptions
+        .where((r) => r.status == MerchantRedemptionStatus.pendingVerification)
+        .length;
+
+    final recentRedemptions = MerchantAccountState.redemptions.take(3).toList();
+
+    return CupertinoPageScaffold(
+      backgroundColor: kAppBackgroundColor,
+      navigationBar: CupertinoNavigationBar(
+        backgroundColor: kAppBackgroundColor,
+        border: Border(
+          bottom: BorderSide(color: borderColor, width: 0.5),
+        ),
+        padding: const EdgeInsetsDirectional.only(start: 16.0, end: 12.0),
+        leading: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8.0),
+              child: Image.asset(
+                'assets/icons/logo.png',
+                width: 32.0,
+                height: 32.0,
+                fit: BoxFit.contain,
+              ),
+            ),
+            const SizedBox(width: 10.0),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'DaarPal Partner',
+                  style: TextStyle(
+                    fontSize: 17.0,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
+                    color: headingColor,
+                  ),
+                ),
+                Text(
+                  MerchantAccountState.profile.branchArea,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: secondaryText,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        trailing: CupertinoButton(
+          padding: EdgeInsets.zero,
+          minimumSize: Size.zero,
+          onPressed: () => _showNotificationsSheet(context),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Icon(
+                CupertinoIcons.bell_fill,
+                size: 22.0,
+                color: headingColor,
+              ),
+              if (pendingCount > 0)
+                Positioned(
+                  right: -1,
+                  top: -1,
+                  child: Container(
+                    width: 8.5,
+                    height: 8.5,
+                    decoration: BoxDecoration(
+                      color: warmAccentColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      child: SizedBox.expand(
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20.0, 18.0, 20.0, 110.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Hello $merchantName',
+                  style: TextStyle(
+                    fontSize: 28.0,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: -0.4,
+                    color: headingColor,
+                  ),
+                ),
+                const SizedBox(height: 4.0),
+                Text(
+                  'Track resident voucher redemptions and attract local tenants.',
+                  style: TextStyle(fontSize: 14.0, color: secondaryText),
+                ),
+                const SizedBox(height: 18.0),
+
+                // PARTNER REVENUE & REDEMPTIONS CARD
+                Container(
+                  padding: const EdgeInsets.all(18.0),
+                  decoration: BoxDecoration(
+                    color: cardSurfaceColor,
+                    borderRadius: BorderRadius.circular(18.0),
+                    border: Border.all(color: borderColor, width: 1.0),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                CupertinoIcons.graph_circle_fill,
+                                size: 17.0,
+                                color: warmAccentColor,
+                              ),
+                              const SizedBox(width: 6.0),
+                              Text(
+                                'Partner Offer Sales (Nov 2026)',
+                                style: TextStyle(
+                                  fontSize: 14.0,
+                                  fontWeight: FontWeight.w600,
+                                  color: bodyColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10.0,
+                              vertical: 4.0,
+                            ),
+                            decoration: BoxDecoration(
+                              color: warmAccentColor.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(20.0),
+                              border: Border.all(
+                                color: warmAccentColor,
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Text(
+                              '$activeOffersCount active offers',
+                              style: TextStyle(
+                                fontSize: 12.0,
+                                fontWeight: FontWeight.w700,
+                                color: headingColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14.0),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            totalPartnerSalesBhd.toStringAsFixed(3),
+                            style: TextStyle(
+                              fontSize: 30.0,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                              color: headingColor,
+                            ),
+                          ),
+                          const SizedBox(width: 6.0),
+                          Text(
+                            'BHD',
+                            style: TextStyle(
+                              fontSize: 15.0,
+                              fontWeight: FontWeight.w700,
+                              color: warmAccentColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14.0),
+                      Row(
+                        children: [
+                          _SummaryPill(
+                            icon: CupertinoIcons.ticket_fill,
+                            label: '$totalClaims Claims',
+                          ),
+                          const SizedBox(width: 8.0),
+                          _SummaryPill(
+                            icon: CupertinoIcons.clock_fill,
+                            label: '$pendingCount Pending',
+                            highlight: pendingCount > 0,
+                          ),
+                          const SizedBox(width: 8.0),
+                          _SummaryPill(
+                            icon: CupertinoIcons.star_fill,
+                            label:
+                                '${MerchantAccountState.profile.rating.toStringAsFixed(1)} ★',
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16.0),
+
+                // QUICK ACTIONS ROW
+                Row(
+                  children: [
+                    Expanded(
+                      child: CupertinoButton(
+                        padding: const EdgeInsets.symmetric(vertical: 12.0),
+                        color: kPrimaryButtonColor.resolveFrom(context),
+                        borderRadius: BorderRadius.circular(kControlRadius),
+                        onPressed: onVerifyCodePressed,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              CupertinoIcons.qrcode_viewfinder,
+                              size: 17.0,
+                              color: kPrimaryButtonTextColor
+                                  .resolveFrom(context),
+                            ),
+                            const SizedBox(width: 6.0),
+                            Text(
+                              'Verify Code',
+                              style: TextStyle(
+                                fontSize: 14.0,
+                                fontWeight: FontWeight.w700,
+                                color: kPrimaryButtonTextColor
+                                    .resolveFrom(context),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10.0),
+                    Expanded(
+                      child: CupertinoButton(
+                        padding: const EdgeInsets.symmetric(vertical: 12.0),
+                        color: kAmberGold,
+                        borderRadius: BorderRadius.circular(kControlRadius),
+                        onPressed: onCreateOfferPressed,
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              CupertinoIcons.plus_circle_fill,
+                              size: 17.0,
+                              color: kObsidian,
+                            ),
+                            SizedBox(width: 6.0),
+                            Text(
+                              'New Offer',
+                              style: TextStyle(
+                                fontSize: 14.0,
+                                fontWeight: FontWeight.w700,
+                                color: kObsidian,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 22.0),
+
+                // RECENT RESIDENT VOUCHERS
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Recent Resident Vouchers',
+                      style: TextStyle(
+                        fontSize: 17.0,
+                        fontWeight: FontWeight.w700,
+                        color: headingColor,
+                      ),
+                    ),
+                    CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      minimumSize: Size.zero,
+                      onPressed: onOpenVouchersTab,
+                      child: Text(
+                        'View all',
+                        style: TextStyle(
+                          fontSize: 14.0,
+                          fontWeight: FontWeight.w700,
+                          color: warmAccentColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10.0),
+                Container(
+                  decoration: BoxDecoration(
+                    color: cardSurfaceColor,
+                    borderRadius: BorderRadius.circular(16.0),
+                    border: Border.all(color: borderColor, width: 1.0),
+                  ),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(vertical: 4.0),
+                    itemCount: recentRedemptions.length,
+                    separatorBuilder: (_, _) => Container(
+                      height: 0.5,
+                      margin: const EdgeInsets.symmetric(horizontal: 14.0),
+                      color: borderColor,
+                    ),
+                    itemBuilder: (context, index) {
+                      final item = recentRedemptions[index];
+                      final isPending = item.status ==
+                          MerchantRedemptionStatus.pendingVerification;
+
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14.0,
+                          vertical: 11.0,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 38.0,
+                              height: 38.0,
+                              decoration: BoxDecoration(
+                                color: warmAccentColor.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(11.0),
+                              ),
+                              child: Icon(
+                                CupertinoIcons.ticket_fill,
+                                size: 18.0,
+                                color: warmAccentColor,
+                              ),
+                            ),
+                            const SizedBox(width: 11.0),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${item.code} • ${item.residentName}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 14.0,
+                                      fontWeight: FontWeight.w700,
+                                      color: bodyColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2.0),
+                                  Text(
+                                    '${item.unitLabel} • ${item.timeLabel}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.0,
+                                      color: secondaryText,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8.0),
+                            if (isPending)
+                              CupertinoButton(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9.0,
+                                  vertical: 5.0,
+                                ),
+                                minimumSize: Size.zero,
+                                color: kAmberGold,
+                                borderRadius: BorderRadius.circular(8.0),
+                                onPressed: () {
+                                  final idx = MerchantAccountState.redemptions
+                                      .indexWhere((r) => r.code == item.code);
+                                  if (idx != -1) {
+                                    MerchantAccountState.redemptions[idx] =
+                                        MerchantAccountState.redemptions[idx]
+                                            .copyWith(
+                                      status: MerchantRedemptionStatus.redeemed,
+                                    );
+                                    HapticFeedback.mediumImpact();
+                                    onStateChanged();
+                                  }
+                                },
+                                child: const Text(
+                                  'Redeem',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: kObsidian,
+                                  ),
+                                ),
+                              )
+                            else
+                              Text(
+                                'Redeemed',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark
+                                      ? const Color(0xFF4ADE80)
+                                      : const Color(0xFF166534),
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 22.0),
+
+                // MY ACTIVE OFFERS PREVIEW
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Your Published Offers',
+                      style: TextStyle(
+                        fontSize: 17.0,
+                        fontWeight: FontWeight.w700,
+                        color: headingColor,
+                      ),
+                    ),
+                    CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      minimumSize: Size.zero,
+                      onPressed: onOpenOffersTab,
+                      child: Text(
+                        'Manage',
+                        style: TextStyle(
+                          fontSize: 14.0,
+                          fontWeight: FontWeight.w700,
+                          color: warmAccentColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10.0),
+                ...MerchantAccountState.offers.take(2).map((offer) {
+                  final isActive = offer.status == MerchantOfferStatus.active;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10.0),
+                    child: Container(
+                      padding: const EdgeInsets.all(14.0),
+                      decoration: BoxDecoration(
+                        color: cardSurfaceColor,
+                        borderRadius: BorderRadius.circular(15.0),
+                        border: Border.all(color: borderColor, width: 1.0),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            offer.icon,
+                            size: 20.0,
+                            color: warmAccentColor,
+                          ),
+                          const SizedBox(width: 12.0),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  offer.title,
+                                  style: TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: bodyColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 2.0),
+                                Text(
+                                  '${offer.discountBadge} • ${offer.pointsCost} pts • ${offer.claimsCount} claims',
+                                  style: TextStyle(
+                                    fontSize: 12.0,
+                                    color: secondaryText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8.5,
+                              vertical: 3.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isActive
+                                  ? (isDark
+                                      ? const Color(0xFF14532D)
+                                      : const Color(0xFFDCFCE7))
+                                  : (isDark
+                                      ? const Color(0x26ECE7CD)
+                                      : const Color(0x1402111B)),
+                              borderRadius: BorderRadius.circular(8.0),
+                            ),
+                            child: Text(
+                              isActive ? 'Active' : 'Paused',
+                              style: TextStyle(
+                                fontSize: 11.0,
+                                fontWeight: FontWeight.w700,
+                                color: isActive
+                                    ? (isDark
+                                        ? const Color(0xFFBBF7D0)
+                                        : const Color(0xFF166534))
+                                    : secondaryText,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// MERCHANT OFFERS TAB
+// ============================================================================
+
+class MerchantOffersTab extends StatelessWidget {
+  final VoidCallback onCreateOfferPressed;
+  final VoidCallback onStateChanged;
+
+  const MerchantOffersTab({
+    super.key,
+    required this.onCreateOfferPressed,
+    required this.onStateChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
+    final headingColor = kHeadingColor.resolveFrom(context);
+    final secondaryText = kSecondaryTextColor.resolveFrom(context);
+    final warmAccentColor = kWarmAccentColor.resolveFrom(context);
+    final borderColor = kBorderColor.resolveFrom(context);
+    final cardSurfaceColor = isDark ? kObsidianSurface : CupertinoColors.white;
+
+    return CupertinoPageScaffold(
+      backgroundColor: kAppBackgroundColor,
+      navigationBar: CupertinoNavigationBar(
+        backgroundColor: kAppBackgroundColor,
+        border: Border(
+          bottom: BorderSide(color: borderColor, width: 0.5),
+        ),
+        middle: Text(
+          'Merchant Offers',
+          style: TextStyle(color: headingColor, fontWeight: FontWeight.w700),
+        ),
+        trailing: CupertinoButton(
+          padding: EdgeInsets.zero,
+          minimumSize: Size.zero,
+          onPressed: onCreateOfferPressed,
+          child: Icon(
+            CupertinoIcons.plus_circle_fill,
+            size: 22.0,
+            color: warmAccentColor,
+          ),
+        ),
+      ),
+      child: SizedBox.expand(
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20.0, 18.0, 20.0, 110.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Resident Deals',
+                          style: TextStyle(
+                            fontSize: 23.0,
+                            fontWeight: FontWeight.bold,
+                            color: headingColor,
+                          ),
+                        ),
+                        const SizedBox(height: 2.0),
+                        Text(
+                          '${MerchantAccountState.offers.length} campaigns configured',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: secondaryText,
+                          ),
+                        ),
+                      ],
+                    ),
+                    CupertinoButton(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12.0,
+                        vertical: 7.0,
+                      ),
+                      minimumSize: Size.zero,
+                      color: kAmberGold,
+                      borderRadius: BorderRadius.circular(10.0),
+                      onPressed: onCreateOfferPressed,
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            CupertinoIcons.plus,
+                            size: 13.0,
+                            color: kObsidian,
+                          ),
+                          SizedBox(width: 4.0),
+                          Text(
+                            'Add Offer',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: kObsidian,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16.0),
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: MerchantAccountState.offers.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12.0),
+                  itemBuilder: (context, index) {
+                    final offer = MerchantAccountState.offers[index];
+                    final isActive = offer.status == MerchantOfferStatus.active;
+
+                    return Container(
+                      padding: const EdgeInsets.all(16.0),
+                      decoration: BoxDecoration(
+                        color: cardSurfaceColor,
+                        borderRadius: BorderRadius.circular(16.0),
+                        border: Border.all(color: borderColor, width: 1.0),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 42.0,
+                                height: 42.0,
+                                decoration: BoxDecoration(
+                                  color:
+                                      warmAccentColor.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(12.0),
+                                ),
+                                child: Icon(
+                                  offer.icon,
+                                  size: 20.0,
+                                  color: warmAccentColor,
+                                ),
+                              ),
+                              const SizedBox(width: 12.0),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      offer.title,
+                                      style: TextStyle(
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: headingColor,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2.0),
+                                    Text(
+                                      offer.subtitle,
+                                      style: TextStyle(
+                                        fontSize: 12.0,
+                                        color: secondaryText,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8.0),
+                              CupertinoSwitch(
+                                value: isActive,
+                                activeTrackColor: warmAccentColor,
+                                onChanged: (bool val) {
+                                  MerchantAccountState.offers[index] =
+                                      offer.copyWith(
+                                    status: val
+                                        ? MerchantOfferStatus.active
+                                        : MerchantOfferStatus.paused,
+                                  );
+                                  HapticFeedback.selectionClick();
+                                  onStateChanged();
+                                },
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12.0),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12.0,
+                              vertical: 10.0,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0x14ECE7CD)
+                                  : const Color(0x0D02111B),
+                              borderRadius: BorderRadius.circular(12.0),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  '${offer.discountBadge} • ${offer.pointsCost} pts',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: warmAccentColor,
+                                  ),
+                                ),
+                                Text(
+                                  '${offer.claimsCount} claims • ${offer.revenueGeneratedBhd.toStringAsFixed(3)} BHD',
+                                  style: TextStyle(
+                                    fontSize: 12.0,
+                                    fontWeight: FontWeight.w700,
+                                    color: headingColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// MERCHANT VOUCHERS TAB
+// ============================================================================
+
+class MerchantVouchersTab extends StatelessWidget {
+  final VoidCallback onVerifyCodePressed;
+  final VoidCallback onStateChanged;
+
+  const MerchantVouchersTab({
+    super.key,
+    required this.onVerifyCodePressed,
+    required this.onStateChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
+    final headingColor = kHeadingColor.resolveFrom(context);
+    final bodyColor = kBodyTextColor.resolveFrom(context);
+    final secondaryText = kSecondaryTextColor.resolveFrom(context);
+    final warmAccentColor = kWarmAccentColor.resolveFrom(context);
+    final borderColor = kBorderColor.resolveFrom(context);
+    final cardSurfaceColor = isDark ? kObsidianSurface : CupertinoColors.white;
+
+    return CupertinoPageScaffold(
+      backgroundColor: kAppBackgroundColor,
+      navigationBar: CupertinoNavigationBar(
+        backgroundColor: kAppBackgroundColor,
+        border: Border(
+          bottom: BorderSide(color: borderColor, width: 0.5),
+        ),
+        middle: Text(
+          'Voucher Redemptions',
+          style: TextStyle(color: headingColor, fontWeight: FontWeight.w700),
+        ),
+        trailing: CupertinoButton(
+          padding: EdgeInsets.zero,
+          minimumSize: Size.zero,
+          onPressed: onVerifyCodePressed,
+          child: Text(
+            'Verify',
+            style: TextStyle(
+              fontSize: 15.0,
+              fontWeight: FontWeight.w700,
+              color: warmAccentColor,
+            ),
+          ),
+        ),
+      ),
+      child: SizedBox.expand(
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20.0, 18.0, 20.0, 110.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: CupertinoButton(
+                    color: kPrimaryButtonColor.resolveFrom(context),
+                    borderRadius: BorderRadius.circular(kControlRadius),
+                    onPressed: onVerifyCodePressed,
+                    child: Text(
+                      'Enter & Redeem Resident Code',
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: kPrimaryButtonTextColor.resolveFrom(context),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18.0),
+                Text(
+                  'Voucher Log (${MerchantAccountState.redemptions.length})',
+                  style: TextStyle(
+                    fontSize: 17.0,
+                    fontWeight: FontWeight.w700,
+                    color: headingColor,
+                  ),
+                ),
+                const SizedBox(height: 10.0),
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: MerchantAccountState.redemptions.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10.0),
+                  itemBuilder: (context, index) {
+                    final item = MerchantAccountState.redemptions[index];
+                    final isPending = item.status ==
+                        MerchantRedemptionStatus.pendingVerification;
+
+                    return Container(
+                      padding: const EdgeInsets.all(14.0),
+                      decoration: BoxDecoration(
+                        color: cardSurfaceColor,
+                        borderRadius: BorderRadius.circular(15.0),
+                        border: Border.all(color: borderColor, width: 1.0),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.code,
+                                  style: TextStyle(
+                                    fontSize: 15.0,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.6,
+                                    color: headingColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 2.0),
+                                Text(
+                                  '${item.residentName} • ${item.unitLabel}',
+                                  style: TextStyle(
+                                    fontSize: 13.0,
+                                    fontWeight: FontWeight.w600,
+                                    color: bodyColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 2.0),
+                                Text(
+                                  '${item.offerTitle} • ${item.timeLabel}',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: secondaryText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10.0),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                '${item.orderValueBhd.toStringAsFixed(3)} BHD',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: headingColor,
+                                ),
+                              ),
+                              const SizedBox(height: 6.0),
+                              if (isPending)
+                                CupertinoButton(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10.0,
+                                    vertical: 5.0,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  color: kAmberGold,
+                                  borderRadius: BorderRadius.circular(8.0),
+                                  onPressed: () {
+                                    MerchantAccountState.redemptions[index] =
+                                        item.copyWith(
+                                      status: MerchantRedemptionStatus.redeemed,
+                                    );
+                                    HapticFeedback.mediumImpact();
+                                    onStateChanged();
+                                  },
+                                  child: const Text(
+                                    'Mark Redeemed',
+                                    style: TextStyle(
+                                      fontSize: 11.0,
+                                      fontWeight: FontWeight.w800,
+                                      color: kObsidian,
+                                    ),
+                                  ),
+                                )
+                              else
+                                Text(
+                                  'Redeemed',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDark
+                                        ? const Color(0xFF4ADE80)
+                                        : const Color(0xFF166534),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// MERCHANT PROFILE TAB
+// ============================================================================
+
+class MerchantProfileTab extends StatefulWidget {
+  final String merchantName;
+  final ValueChanged<String> onNameUpdated;
+  final VoidCallback onOpenOffersTab;
+  final VoidCallback onOpenVouchersTab;
+
+  const MerchantProfileTab({
+    super.key,
+    required this.merchantName,
+    required this.onNameUpdated,
+    required this.onOpenOffersTab,
+    required this.onOpenVouchersTab,
+  });
+
+  @override
+  State<MerchantProfileTab> createState() => _MerchantProfileTabState();
+}
+
+class _MerchantProfileTabState extends State<MerchantProfileTab> {
+  bool _instantVoucherAlerts = true;
+
+  String get _displayPhone {
+    final saved = UserSession.registeredPhone;
+    if (saved != null && saved.isNotEmpty) {
+      return saved;
+    }
+    return MerchantAccountState.profile.contactPhone;
+  }
+
+  void _showEditMerchantDialog() {
+    final nameController = TextEditingController(text: widget.merchantName);
+    final phoneController = TextEditingController(text: _displayPhone);
+    String? errorText;
+
+    showCupertinoDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return CupertinoAlertDialog(
+              title: const Text('Edit Merchant Profile'),
+              content: Padding(
+                padding: const EdgeInsets.only(top: 12.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CupertinoTextField(
+                      controller: nameController,
+                      placeholder: 'Business / Merchant name',
+                      textCapitalization: TextCapitalization.words,
+                    ),
+                    const SizedBox(height: 8.0),
+                    CupertinoTextField(
+                      controller: phoneController,
+                      placeholder: 'Dispatch phone (+973...)',
+                      keyboardType: TextInputType.phone,
+                    ),
+                    if (errorText != null) ...[
+                      const SizedBox(height: 6.0),
+                      Text(
+                        errorText!,
+                        style: const TextStyle(
+                          color: CupertinoColors.systemRed,
+                          fontSize: 12.0,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                CupertinoDialogAction(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                CupertinoDialogAction(
+                  isDefaultAction: true,
+                  onPressed: () {
+                    final newName = nameController.text.trim();
+                    final newPhone = phoneController.text.trim();
+                    if (newName.isEmpty || newPhone.isEmpty) {
+                      setDialogState(() {
+                        errorText = 'Business name and phone are required.';
+                      });
+                      return;
+                    }
+                    UserSession.registeredFullName = newName;
+                    UserSession.registeredPhone = newPhone;
+                    widget.onNameUpdated(newName);
+                    setState(() {});
+                    Navigator.pop(dialogContext);
+                  },
+                  child: const Text('Save'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _confirmSignOut() {
+    showCupertinoDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return CupertinoAlertDialog(
+          title: const Text('Sign Out'),
+          content: const Padding(
+            padding: EdgeInsets.only(top: 8.0),
+            child: Text('Are you sure you want to sign out of DaarPal Partner?'),
+          ),
+          actions: [
+            CupertinoDialogAction(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            CupertinoDialogAction(
+              isDestructiveAction: true,
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  CupertinoPageRoute(
+                    builder: (_) => const OnboardingScreen(),
+                  ),
+                  (route) => false,
+                );
+              },
+              child: const Text('Sign Out'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
+    final headingColor = kHeadingColor.resolveFrom(context);
+    final bodyColor = kBodyTextColor.resolveFrom(context);
+    final secondaryText = kSecondaryTextColor.resolveFrom(context);
+    final warmAccentColor = kWarmAccentColor.resolveFrom(context);
+    final borderColor = kBorderColor.resolveFrom(context);
+    final cardSurfaceColor = isDark ? kObsidianSurface : CupertinoColors.white;
+
+    const profile = MerchantAccountState.profile;
+    final totalClaims = MerchantAccountState.offers
+        .fold(0, (sum, o) => sum + o.claimsCount);
+
+    final initials = widget.merchantName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part[0].toUpperCase())
+        .join();
+
+    return CupertinoPageScaffold(
+      backgroundColor: kAppBackgroundColor,
+      navigationBar: CupertinoNavigationBar(
+        backgroundColor: kAppBackgroundColor,
+        border: Border(
+          bottom: BorderSide(color: borderColor, width: 0.5),
+        ),
+        middle: Text(
+          'Merchant Profile',
+          style: TextStyle(color: headingColor, fontWeight: FontWeight.w700),
+        ),
+        trailing: CupertinoButton(
+          padding: EdgeInsets.zero,
+          minimumSize: Size.zero,
+          onPressed: _showEditMerchantDialog,
+          child: Text(
+            'Edit',
+            style: TextStyle(
+              fontSize: 15.0,
+              fontWeight: FontWeight.w700,
+              color: warmAccentColor,
+            ),
+          ),
+        ),
+      ),
+      child: SizedBox.expand(
+        child: SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20.0, 18.0, 20.0, 110.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(18.0),
+                  decoration: BoxDecoration(
+                    color: cardSurfaceColor,
+                    borderRadius: BorderRadius.circular(18.0),
+                    border: Border.all(color: borderColor, width: 1.0),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 62.0,
+                            height: 62.0,
+                            decoration: BoxDecoration(
+                              color: kBurgundy,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: warmAccentColor,
+                                width: 2.0,
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              initials.isEmpty ? 'GB' : initials,
+                              style: const TextStyle(
+                                fontSize: 22.0,
+                                fontWeight: FontWeight.w800,
+                                color: kCream,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 14.0),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  widget.merchantName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 20.0,
+                                    fontWeight: FontWeight.w800,
+                                    color: headingColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 2.0),
+                                Text(
+                                  profile.categoryLabel,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: secondaryText,
+                                  ),
+                                ),
+                                const SizedBox(height: 6.0),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8.5,
+                                    vertical: 3.0,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? const Color(0xFF14532D)
+                                        : const Color(0xFFDCFCE7),
+                                    borderRadius: BorderRadius.circular(7.0),
+                                  ),
+                                  child: Text(
+                                    'Verified DaarPal Merchant',
+                                    style: TextStyle(
+                                      fontSize: 11.0,
+                                      fontWeight: FontWeight.w700,
+                                      color: isDark
+                                          ? const Color(0xFFBBF7D0)
+                                          : const Color(0xFF166534),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16.0),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10.0,
+                          vertical: 12.0,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? const Color(0x14ECE7CD)
+                              : const Color(0x0D02111B),
+                          borderRadius: BorderRadius.circular(13.0),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: widget.onOpenOffersTab,
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      '${MerchantAccountState.offers.length}',
+                                      style: TextStyle(
+                                        fontSize: 17.0,
+                                        fontWeight: FontWeight.w800,
+                                        color: headingColor,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2.0),
+                                    Text(
+                                      'Offers',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: secondaryText,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Container(
+                              height: 28.0,
+                              width: 1.0,
+                              color: borderColor,
+                            ),
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: widget.onOpenVouchersTab,
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      '$totalClaims',
+                                      style: TextStyle(
+                                        fontSize: 17.0,
+                                        fontWeight: FontWeight.w800,
+                                        color: headingColor,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2.0),
+                                    Text(
+                                      'Claims',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: secondaryText,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Container(
+                              height: 28.0,
+                              width: 1.0,
+                              color: borderColor,
+                            ),
+                            Expanded(
+                              child: Column(
+                                children: [
+                                  Text(
+                                    '${profile.rating.toStringAsFixed(1)} ★',
+                                    style: TextStyle(
+                                      fontSize: 17.0,
+                                      fontWeight: FontWeight.w800,
+                                      color: headingColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2.0),
+                                  Text(
+                                    '${profile.totalReviews} Jobs',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: secondaryText,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 22.0),
+                Text(
+                  'Business & Settlement Details',
+                  style: TextStyle(
+                    fontSize: 16.0,
+                    fontWeight: FontWeight.w700,
+                    color: headingColor,
+                  ),
+                ),
+                const SizedBox(height: 10.0),
+                Container(
+                  decoration: BoxDecoration(
+                    color: cardSurfaceColor,
+                    borderRadius: BorderRadius.circular(16.0),
+                    border: Border.all(color: borderColor, width: 1.0),
+                  ),
+                  child: Column(
+                    children: [
+                      _ProfileInfoRow(
+                        icon: CupertinoIcons.doc_checkmark_fill,
+                        label: 'Commercial Registration (CR)',
+                        value: profile.crNumber,
+                      ),
+                      _ProfileDivider(borderColor: borderColor),
+                      _ProfileInfoRow(
+                        icon: CupertinoIcons.phone_fill,
+                        label: 'Dispatch Phone',
+                        value: _displayPhone,
+                      ),
+                      _ProfileDivider(borderColor: borderColor),
+                      _ProfileInfoRow(
+                        icon: CupertinoIcons.clock_fill,
+                        label: 'Operating Hours',
+                        value: profile.operatingHours,
+                      ),
+                      _ProfileDivider(borderColor: borderColor),
+                      _ProfileInfoRow(
+                        icon: CupertinoIcons.building_2_fill,
+                        label: 'Settlement Account',
+                        value: UserSession.payoutMethod,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 22.0),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14.0,
+                    vertical: 8.0,
+                  ),
+                  decoration: BoxDecoration(
+                    color: cardSurfaceColor,
+                    borderRadius: BorderRadius.circular(16.0),
+                    border: Border.all(color: borderColor, width: 1.0),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        CupertinoIcons.bell_fill,
+                        size: 18.0,
+                        color: warmAccentColor,
+                      ),
+                      const SizedBox(width: 12.0),
+                      Expanded(
+                        child: Text(
+                          'Instant Voucher Claim Alerts',
+                          style: TextStyle(
+                            fontSize: 14.0,
+                            fontWeight: FontWeight.w600,
+                            color: bodyColor,
+                          ),
+                        ),
+                      ),
+                      CupertinoSwitch(
+                        value: _instantVoucherAlerts,
+                        activeTrackColor: warmAccentColor,
+                        onChanged: (bool val) {
+                          setState(() => _instantVoucherAlerts = val);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24.0),
+                SizedBox(
+                  width: double.infinity,
+                  child: CupertinoButton(
+                    color: isDark
+                        ? const Color(0xFF7F1D1D)
+                        : const Color(0xFFFEE2E2),
+                    borderRadius: BorderRadius.circular(kControlRadius),
+                    onPressed: _confirmSignOut,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          CupertinoIcons.square_arrow_left,
+                          size: 18.0,
+                          color: isDark
+                              ? const Color(0xFFFECACA)
+                              : const Color(0xFF991B1B),
+                        ),
+                        const SizedBox(width: 8.0),
+                        Text(
+                          'Sign Out',
+                          style: TextStyle(
+                            fontSize: 16.0,
+                            fontWeight: FontWeight.w700,
+                            color: isDark
+                                ? const Color(0xFFFECACA)
+                                : const Color(0xFF991B1B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class LandlordDashboardPage extends StatefulWidget {
   final String landlordName;
