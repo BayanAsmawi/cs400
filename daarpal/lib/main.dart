@@ -388,8 +388,6 @@ class PortfolioTransaction {
   bool get isIncoming => partyType == TransactionPartyType.tenantToLandlord;
 }
 
-// --- TENANT MODELS & DATA ---
-
 enum TenantOfferCategory { groceries, restaurants, lifestyle, homeCare }
 
 class TenantRewardOffer {
@@ -653,7 +651,6 @@ const List<TenantRewardOffer> kDummyTenantOffers = [
   ),
 ];
 
-// --- LANDLORD DUMMY DATA ---
 
 final List<TenantRentRecord> kDummyTenants = [
   TenantRentRecord(
@@ -1317,7 +1314,6 @@ void _showOfferDetailsDialog(BuildContext context, MaintenanceOffer offer) {
   );
 }
 
-// --- TENANT OFFER REDEMPTION HELPERS ---
 
 String _generateTenantOfferCode(TenantRewardOffer offer) {
   final prefix = switch (offer.category) {
@@ -1622,7 +1618,6 @@ class OnboardingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Always use the light mode colors on this screen.
     final Color fixedHeadingColor = kHeadingColor.color;
     final Color fixedSubtextColor = kSecondaryTextColor.color;
 
@@ -2498,10 +2493,6 @@ class _SignInPageState extends State<SignInPage> {
   }
 }
 
-// ============================================================================
-// SHARED FLOATING GLASS TAB BAR
-// ============================================================================
-
 typedef _GlassNavItem = ({String label, IconData icon, IconData activeIcon});
 
 class _IosGlassTabBar extends StatelessWidget {
@@ -2632,10 +2623,6 @@ class _IosGlassTabBar extends StatelessWidget {
     );
   }
 }
-
-// ============================================================================
-// TENANT DASHBOARD & TABS
-// ============================================================================
 
 class TenantDashboardPage extends StatefulWidget {
   final String tenantName;
@@ -3247,7 +3234,6 @@ class TenantHomeTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 18.0),
 
-                // CURRENT RENT & QUICK PAY CARD
                 Container(
                   padding: const EdgeInsets.all(18.0),
                   decoration: BoxDecoration(
@@ -3468,7 +3454,6 @@ class TenantHomeTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 16.0),
 
-                // ON-TIME REWARDS POINTS SYSTEM CARD
                 Container(
                   padding: const EdgeInsets.all(16.0),
                   decoration: BoxDecoration(
@@ -3602,7 +3587,6 @@ class TenantHomeTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 22.0),
 
-                // 3 FEATURED REWARD OFFERS GRID
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -3883,7 +3867,6 @@ class TenantUnitTab extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // UNIT HERO CARD
                 Container(
                   padding: const EdgeInsets.all(18.0),
                   decoration: BoxDecoration(
@@ -3959,7 +3942,6 @@ class TenantUnitTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 20.0),
 
-                // LEASE AGREEMENT DETAILS
                 Text(
                   'Lease & Financial Terms',
                   style: TextStyle(
@@ -4012,7 +3994,6 @@ class TenantUnitTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 20.0),
 
-                // LANDLORD CONTACT & QUICK ACTIONS
                 Text(
                   'Landlord & Support',
                   style: TextStyle(
@@ -4133,7 +4114,6 @@ class TenantUnitTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 20.0),
 
-                // INCLUDED AMENITIES
                 Text(
                   'Included Building Amenities',
                   style: TextStyle(
@@ -4558,7 +4538,6 @@ class _TenantPaymentsTabState extends State<TenantPaymentsTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // SUMMARY & QUICK PAY CARD
                 Container(
                   padding: const EdgeInsets.all(18.0),
                   decoration: BoxDecoration(
@@ -4644,7 +4623,6 @@ class _TenantPaymentsTabState extends State<TenantPaymentsTab> {
                 ),
                 const SizedBox(height: 20.0),
 
-                // SAVED PAYMENT METHODS
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -4785,7 +4763,6 @@ class _TenantPaymentsTabState extends State<TenantPaymentsTab> {
                 ),
                 const SizedBox(height: 20.0),
 
-                // FILTER SEGMENTED CONTROL
                 ClipRRect(
                   borderRadius: BorderRadius.circular(kControlRadius),
                   child: SizedBox(
@@ -5016,7 +4993,6 @@ class _TenantOffersTabState extends State<TenantOffersTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // POINTS BALANCE BANNER
                 Container(
                   padding: const EdgeInsets.all(16.0),
                   decoration: BoxDecoration(
@@ -5079,7 +5055,6 @@ class _TenantOffersTabState extends State<TenantOffersTab> {
                 ),
                 const SizedBox(height: 18.0),
 
-                // CATEGORY FILTER CHIPS
                 SizedBox(
                   height: 36.0,
                   child: ListView.separated(
@@ -5116,7 +5091,6 @@ class _TenantOffersTabState extends State<TenantOffersTab> {
                 ),
                 const SizedBox(height: 16.0),
 
-                // FILTERABLE OFFERS GRID
                 GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -5479,7 +5453,6 @@ class _TenantProfileTabState extends State<TenantProfileTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // PROFILE HEADER CARD
                 Container(
                   padding: const EdgeInsets.all(18.0),
                   decoration: BoxDecoration(
@@ -5684,7 +5657,6 @@ class _TenantProfileTabState extends State<TenantProfileTab> {
                 ),
                 const SizedBox(height: 22.0),
 
-                // RESIDENT DETAILS
                 Text(
                   'Resident & Lease Identity',
                   style: TextStyle(
@@ -5730,7 +5702,6 @@ class _TenantProfileTabState extends State<TenantProfileTab> {
                 ),
                 const SizedBox(height: 22.0),
 
-                // PREFERENCES
                 Text(
                   'Notifications & Alerts',
                   style: TextStyle(
@@ -5860,10 +5831,6 @@ class _TenantProfileTabState extends State<TenantProfileTab> {
     );
   }
 }
-
-// ============================================================================
-// MERCHANT MODELS, SAMPLE DATA, DASHBOARD & TABS
-// ============================================================================
 
 enum MerchantOfferStatus { active, paused }
 
@@ -6062,10 +6029,6 @@ class MerchantAccountState {
     ),
   ];
 }
-
-// ============================================================================
-// MERCHANT DASHBOARD PAGE
-// ============================================================================
 
 class MerchantDashboardPage extends StatefulWidget {
   final String merchantName;
@@ -6600,10 +6563,6 @@ class _MerchantDashboardPageState extends State<MerchantDashboardPage> {
   }
 }
 
-// ============================================================================
-// MERCHANT HOME TAB
-// ============================================================================
-
 class MerchantHomeTab extends StatelessWidget {
   final String merchantName;
   final VoidCallback onVerifyCodePressed;
@@ -6769,7 +6728,6 @@ class MerchantHomeTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 18.0),
 
-                // PARTNER REVENUE & REDEMPTIONS CARD
                 Container(
                   padding: const EdgeInsets.all(18.0),
                   decoration: BoxDecoration(
@@ -6876,7 +6834,6 @@ class MerchantHomeTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 16.0),
 
-                // QUICK ACTIONS ROW
                 Row(
                   children: [
                     Expanded(
@@ -6940,7 +6897,6 @@ class MerchantHomeTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 22.0),
 
-                // RECENT RESIDENT VOUCHERS
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -7088,7 +7044,6 @@ class MerchantHomeTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 22.0),
 
-                // MY ACTIVE OFFERS PREVIEW
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -7199,10 +7154,6 @@ class MerchantHomeTab extends StatelessWidget {
     );
   }
 }
-
-// ============================================================================
-// MERCHANT OFFERS TAB
-// ============================================================================
 
 class MerchantOffersTab extends StatelessWidget {
   final VoidCallback onCreateOfferPressed;
@@ -7433,10 +7384,6 @@ class MerchantOffersTab extends StatelessWidget {
   }
 }
 
-// ============================================================================
-// MERCHANT VOUCHERS TAB
-// ============================================================================
-
 class MerchantVouchersTab extends StatelessWidget {
   final VoidCallback onVerifyCodePressed;
   final VoidCallback onStateChanged;
@@ -7633,10 +7580,6 @@ class MerchantVouchersTab extends StatelessWidget {
     );
   }
 }
-
-// ============================================================================
-// MERCHANT PROFILE TAB
-// ============================================================================
 
 class MerchantProfileTab extends StatefulWidget {
   final String merchantName;
